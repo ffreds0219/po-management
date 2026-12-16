@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>오더 관리 시스템</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js" defer></script>
+  <script src="templates/exceljs.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/javascript-lp-solver@0.4.24/prod/solver.js" defer></script>
   <style>
     :root {
@@ -158,7 +159,15 @@
     .history-filters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) auto; gap:8px; align-items:center; margin-top:14px; }
     .history-filters > .input { width:100%; min-width:0; }
     .history-filters > .button { white-space:nowrap; }
-    .history-filters > #historySearch { grid-column:5 / 7; width:100%; min-width:0; }
+    #view-generic .history-filters {
+      grid-template-columns: 1.1fr 1.6fr 1fr .9fr .9fr 2.2fr auto;
+    }
+    @media (max-width: 1150px) {
+      #view-generic .history-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+    @media (max-width: 850px) {
+      #view-generic .history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
     .history-filters + .section.table-wrap { margin-top:12px; }
     .history-head-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
     .history-table th:last-child { text-align:right; white-space:nowrap; width:124px; }
@@ -476,7 +485,23 @@
     let powerEditingId = '';
     let currentPreview = null;
     let expandedHistoryId = '';
-    let historySort = { key: '', dir: 1 };
+    const historySortKey = 'order-desk-history-sort';
+    function readHistorySort(value) {
+      if(value?.key==='savedAt')value={...value,key:'writeDate'};
+      if(value?.key==='modelInfo')value={...value,key:'remark'};
+      const keys=['orderNo','workplace','materialCode','remark','bomNo','writeDate'];
+      if(keys.includes(value?.key)&&[1,-1].includes(value.dir))return {key:value.key,dir:value.dir};
+      return {key:'',dir:1};
+    }
+    let historySort=readHistorySort(null);
+    try { historySort=readHistorySort(JSON.parse(localStorage.getItem(historySortKey))); } catch {}
+    function saveHistorySort() {
+      localStorage.setItem(historySortKey,JSON.stringify(historySort));
+      if(!cloudUser||!cloudDb)return;
+      // Save only the preference so sorting cannot replace newer work orders.
+      cloudDb.collection('users').doc(cloudUser.uid).collection('appData').doc('orderDesk')
+        .set({historySort},{merge:true}).catch(()=>alert('정렬 설정을 이 브라우저에만 저장했습니다. 클라우드 연결을 확인해 주세요.'));
+    }
     function isClosedOrder(o) {
       const s = String(o?.closedStatus ?? '').trim().toUpperCase().replace(/\s+/g, '');
       if (!s || s === '-' || s === 'N' || s === 'NO' || s === 'FALSE' || s === '0' || s === '미종료' || s === '진행' || s === '진행중' || s === 'OPEN' || s === 'ACTIVE') return false;
@@ -571,7 +596,7 @@
       const orderOptions=orderGroups.map((group,groupIndex)=>`${groupIndex?'<option disabled>────────────────────────</option>':''}${group.orders.map((o,i)=>{const rawLine=String(o.workplace||o.line||group.line).trim().toUpperCase(),displayLine=/^J0?[123]$/.test(rawLine)?`J0${opsGroup(rawLine).slice(-1)}`:rawLine;return `<option value="${escapeHtml(o.orderNo)}" ${o.orderNo===selectedOrder?'selected':''}>${escapeHtml(`${i+1}. ${displayLine} | ${o.orderNo} | BOM ${o.bomNo} | ${o.remark||o.materialDesc||''}`)}</option>`;}).join('')}`).join('');
       const powers=[...store.powers].sort((a,b)=>Number(a.id)-Number(b.id)).map(p=>`<option value="${escapeHtml(p.id)}" ${String(p.id)===String(selectedPower)?'selected':''}>${escapeHtml(`${p.modelCode} · ${p.modelName} · ${p.id}`)}</option>`).join('');
       const today=new Date(),todayText=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-      return `<div class="page-head"><div><h1 class="page-title">${titles.create}</h1><p class="page-description">오더와 기준정보를 연결해 작업지시서를 생성합니다.</p></div><span class="section-note">저장 이력 ${store.history.length}건</span></div><section class="panel data-entry"><div class="wo-form-grid"><label>생산 오더<select class="input" id="woOrder"><option value="">-- 생산 오더를 선택하세요 --</option>${orderOptions}</select></label><label>출력 범위<select class="input" id="woPower"><option value="">범위 선택</option>${powers}</select></label><label>소속<input class="input" id="woDept" value="${escapeHtml(currentPreview?.dept||'모듈생산팀')}"></label><label>작성자<input class="input" id="woAuthor" placeholder="작성자" value="${escapeHtml(currentPreview?.author||'임현수')}"></label><label>작성일<input class="input" id="woDate" type="date" value="${escapeHtml(currentPreview?.writeDate||todayText)}"></label></div><div class="form-actions"><button class="button" data-action="reset-wo">비우기</button><button class="button" data-action="auto-generate-wo" title="미종료 오더 전체를 라인과 순번 순으로 이력에 자동 저장">작업지시서 자동 생성</button><button class="button button-primary" data-action="generate-wo">작업지시서 생성</button></div></section><div class="wo-preview" id="woPreview" ${currentPreview?'':'hidden'}>${currentPreview?renderWorkOrderSheet(currentPreview):''}<div class="form-actions"><button class="button" data-action="print-wo">인쇄 / PDF</button><button class="button" data-action="export-wo">엑셀 내보내기</button><button class="button" data-action="copy-wo-cells">셀 투입 계획 복사</button><button class="button button-primary" data-action="save-wo">이력에 저장</button></div></div>`;
+      return `<div class="page-head"><div><h1 class="page-title">${titles.create}</h1><p class="page-description">오더와 기준정보를 연결해 작업지시서를 생성합니다.</p></div><span class="section-note">저장 이력 ${store.history.length}건</span></div><section class="panel data-entry"><div class="wo-form-grid"><label>생산 오더<select class="input" id="woOrder"><option value="">-- 생산 오더를 선택하세요 --</option>${orderOptions}</select></label><label>출력 범위<select class="input" id="woPower"><option value="">범위 선택</option>${powers}</select></label><label>소속<input class="input" id="woDept" value="${escapeHtml(currentPreview?.dept||'모듈생산팀')}"></label><label>작성자<input class="input" id="woAuthor" placeholder="작성자" value="${escapeHtml(currentPreview?.author||'임현수')}"></label><label>작성일<input class="input" id="woDate" type="date" value="${escapeHtml(currentPreview?.writeDate||todayText)}"></label></div><div class="form-actions"><button class="button" data-action="reset-wo">비우기</button><button class="button" data-action="generate-wo">작업지시서 생성</button><button class="button button-primary" data-action="auto-generate-wo" title="미종료 오더 전체를 라인과 순번 순으로 이력에 자동 저장">작업지시서 자동 생성</button></div></section><div class="wo-preview" id="woPreview" ${currentPreview?'':'hidden'}>${currentPreview?renderWorkOrderSheet(currentPreview):''}<div class="form-actions"><button class="button" data-action="print-wo">인쇄 / PDF</button><button class="button" data-action="export-wo">엑셀 내보내기</button><button class="button" data-action="copy-wo-cells">셀 투입 계획 복사</button><button class="button button-primary" data-action="save-wo">이력에 저장</button></div></div>`;
     }
     function bindCreateWorkspace() {
       document.getElementById('woOrder').addEventListener('change', e=>{
@@ -629,21 +654,32 @@
       currentPreview=JSON.parse(JSON.stringify(lastSnapshot));expandedHistoryId=lastId;saveStore();renderGeneric('create');
       alert(`작업지시서 자동 생성 완료\n신규 ${created}건 · 갱신 ${updated}건${skipped.length?` · 제외 ${skipped.length}건`:''}`);
     }
+      const planDateLabel=value=>{const v=String(value??'').trim();if(!v)return '';if(/^\d+(?:\.\d+)?$/.test(v)){const n=Number(v);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+n*86400000);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일`;}}let m=v.match(/^(?:\d{4}[-/.])?(\d{1,2})[-/.](\d{1,2})/);if(m)return `${Number(m[1])}월 ${Number(m[2])}일`;m=v.match(/^(\d{1,2})월\s*(\d{1,2})일/);return m?`${Number(m[1])}월 ${Number(m[2])}일`:v;};
+      const planHourLabel=value=>{const v=String(value??'').trim();if(!v)return '';const m=v.match(/^(\d{1,2}):\d{2}/);if(m)return `${Number(m[1])}시`;const n=Number(v);if(Number.isFinite(n)&&n>=0&&n<1&&v.includes('.'))return `${Math.round(n*24)%24}시`;if(Number.isFinite(n)&&n>=0&&n<=24)return `${Math.floor(n)}시`;return v.endsWith('시')?v:`${v}시`;};
+      const planEfficiencyLabel=value=>{const v=String(value??'').trim();if(!v)return '';const n=Number(v.replace(/%/g,''));if(!Number.isFinite(n))return v;return `${(v.includes('%')?n:n<1?n*100:n).toFixed(2)}%`;};
     function renderWorkOrderSheet(s) {
       const order=s.order||{},bom=s.bom||{},power=s.power||{};
       const powerRows=(power.rows||[]).filter(r=>r.ratio!==null&&r.ratio!=='');
       const pTable=powerRows.length?`<div class="wo-power-list"><div class="wo-power-row wo-power-heading"><div class="wo-power-field"><b>출력(W)</b></div><div class="wo-power-field"><b>출력 범위</b></div><div class="wo-power-field"><b>출력 비율</b></div></div>${powerRows.map(r=>`<div class="wo-power-row"><div class="wo-power-field"><span>${escapeHtml(r.grade)}</span></div><div class="wo-power-field"><span>${escapeHtml(Number(r.low).toFixed(2))} ~ ${escapeHtml(Number(r.high).toFixed(2))}</span></div><div class="wo-power-field"><span>${escapeHtml(r.ratio)}%</span></div></div>`).join('')}</div>`:'<div class="wo-note">비율이 입력된 출력 등급이 없습니다.</div>';
       const bRows=(bom.items||[]).map((r,i)=>`<tr><td>${escapeHtml(r.materialName)}</td><td>${escapeHtml(r.seq||i+1)}</td><td>${escapeHtml(r.bomSpec)}</td><td>${escapeHtml(r.sapCode)}</td><td>${escapeHtml(r.sapName)}</td><td>${escapeHtml(r.unit)}</td></tr>`).join('');
-      const planDateLabel=value=>{const v=String(value??'').trim();if(!v)return '';if(/^\d+(?:\.\d+)?$/.test(v)){const n=Number(v);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+n*86400000);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일`;}}let m=v.match(/^(?:\d{4}[-/.])?(\d{1,2})[-/.](\d{1,2})/);if(m)return `${Number(m[1])}월 ${Number(m[2])}일`;m=v.match(/^(\d{1,2})월\s*(\d{1,2})일/);return m?`${Number(m[1])}월 ${Number(m[2])}일`:v;};
-      const planHourLabel=value=>{const v=String(value??'').trim();if(!v)return '';const m=v.match(/^(\d{1,2}):\d{2}/);if(m)return `${Number(m[1])}시`;const n=Number(v);if(Number.isFinite(n)&&n>=0&&n<1&&v.includes('.'))return `${Math.round(n*24)%24}시`;if(Number.isFinite(n)&&n>=0&&n<=24)return `${Math.floor(n)}시`;return v.endsWith('시')?v:`${v}시`;};
-      const planEfficiencyLabel=value=>{const v=String(value??'').trim();if(!v)return '';const n=Number(v.replace(/%/g,''));if(!Number.isFinite(n))return v;return `${(v.includes('%')?n:n<1?n*100:n).toFixed(2)}%`;};
       const cRows=(s.cellRows||[]).map((r,i)=>{const raw=r.rawCols||[];return `<tr><td>${escapeHtml(r.sequence||i+1)}</td><td>${escapeHtml(planDateLabel(raw[19]??r.startDate))}</td><td>${escapeHtml(planHourLabel(raw[21]??r.startHour))}</td><td>${escapeHtml(planDateLabel(raw[22]??r.endDate))}</td><td>${escapeHtml(planHourLabel(raw[23]??r.endHour))}</td><td>${escapeHtml(raw[12]??r.batch)}</td><td>${escapeHtml(raw[11]??r.materialCode)}</td><td>${escapeHtml(raw[8]??r.location)}</td><td>${escapeHtml(planEfficiencyLabel(raw[13]??r.efficiency))}</td><td>${escapeHtml(raw[14]??r.color)}</td><td>${escapeHtml(raw[15]??r.mixing)}</td><td>${Number(r.quantity||0).toLocaleString('en-US')}</td><td>${calculateWorkOrderPlanQty1(r.quantity,r.cellCount).toLocaleString('en-US')}</td></tr>`;}).join('');
       return `<article class="wo-sheet"><div class="wo-title-row"><h2 class="wo-title">${escapeHtml(order.workplace||'작업장')} Line 작업지시서 (Module)</h2><span class="wo-order-id">${escapeHtml(order.orderNo)}</span></div><div class="wo-meta"><div class="wo-meta-date"><b>작성일</b><span>${escapeHtml(s.writeDate)}</span></div><div class="wo-meta-dept"><b>소속</b><span>${escapeHtml(s.dept||'—')}</span></div><div class="wo-meta-author"><b>작성자</b><span>${escapeHtml(s.author||'—')}</span></div><div class="wo-meta-workplace"><b>작업장</b><span>${escapeHtml(order.workplace||'—')}</span></div><div class="wo-meta-model-code"><b>모델코드</b><span>${escapeHtml(order.materialCode||bom.modelCode||'—')}</span></div><div class="wo-meta-model-name"><b>모델명</b><span>${escapeHtml(bom.modelName||order.materialDesc||'—')}</span></div><div class="wo-meta-bom"><b>BOM 번호</b><span>${escapeHtml(order.bomNo||bom.bomNo||'—')}</span></div><div class="wo-meta-order"><b>생산 오더</b><span>${escapeHtml(order.orderNo)}</span></div><div class="wo-meta-remark"><b>오더 정보</b><span>${escapeHtml(order.remark||'—')}</span></div></div><section class="wo-section"><h3>출력 범위 · ${escapeHtml(power.modelCode)} ${escapeHtml(power.modelName)} (No. ${escapeHtml(power.id)})</h3>${pTable}</section><section class="wo-section"><h3>주요 자재 품목</h3><table class="wo-table"><thead><tr><th>자재명</th><th>순서</th><th>BOM</th><th>SAP Code</th><th>SAP 자재명</th><th>단위</th></tr></thead><tbody>${bRows||'<tr><td colspan="6">자재 항목 없음</td></tr>'}</tbody></table></section><section class="wo-section"><h3>셀 투입 계획</h3><table class="wo-table"><thead><tr><th>순서</th><th colspan="2">시작 일시</th><th colspan="2">종료 일시</th><th>Batch</th><th>Material Code</th><th>셀 위치</th><th>효율</th><th>COLOR</th><th>Mixing 비율</th><th>Cell 수량</th><th>계획 수량(1)</th></tr></thead><tbody>${cRows||'<tr><td colspan="13">연결된 셀 투입 계획 없음</td></tr>'}</tbody><tfoot><tr><th colspan="12">계획 수량 (2) · 전체 합계</th><th>${calculateWorkOrderPlanTotal(s.cellRows).toLocaleString('ko-KR')}</th></tr></tfoot></table></section></article>`;
     }
     function resetWorkOrderCreateForm(){currentPreview=null;renderGeneric('create');}
     async function copyWorkOrderCellPlan(snapshot=currentPreview){
       if(!snapshot)return alert('먼저 작업지시서를 생성해 주세요.');
-      const rows=snapshot.cellRows||[],source=rows.some(x=>Array.isArray(x.rawCols))?rows.map(x=>x.rawCols):store.cells.filter(x=>String(x.orderNo||'').trim()===String(snapshot.order?.orderNo||'').trim()).map(x=>x.rawCols||[]);
+      const rows=snapshot.cellRows||[];
+      const source=rows.map(item=>{
+        const raw=item.rawCols||[];
+        const result=raw.slice();
+        const fields={8:'location',11:'materialCode',12:'batch',13:'efficiency',14:'color',
+          15:'mixing',16:'quantity',17:'sequence',19:'startDate',21:'startHour',22:'endDate',
+          23:'endHour',24:'cellCount'};
+        for(const [index,key] of Object.entries(fields)){
+          if(result[index]==null||result[index]==='')result[index]=item[key];
+        }
+        return result;
+      });
       const written=String(snapshot.writeDate||''),baseYear=Number(written.slice(0,4))||new Date().getFullYear(),baseMonth=Number(written.slice(5,7))||new Date().getMonth()+1;
       const dateParts=value=>{const s=String(value??'').trim();if(!s)return null;if(/^\d+(?:\.\d+)?$/.test(s)){const n=Number(s);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);return [d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()];}}const short=s.match(/^(\d{1,2})\s*(?:월|[-/.])\s*(\d{1,2})\s*일?$/);if(short){const month=Number(short[1]),year=baseMonth>=11&&month<=2?baseYear+1:baseMonth<=2&&month>=11?baseYear-1:baseYear;return [year,month,Number(short[2])];}const full=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(full)return [Number(full[1]),Number(full[2]),Number(full[3])];const d=new Date(s);return Number.isNaN(d.getTime())?null:[d.getFullYear(),d.getMonth()+1,d.getDate()];};
       const dateText=value=>{const p=dateParts(value);return p?`${p[0]}-${String(p[1]).padStart(2,'0')}-${String(p[2]).padStart(2,'0')}`:String(value??'').trim();};
@@ -652,24 +688,59 @@
       const quantity=value=>{const s=String(value??'').trim(),n=Number(s.replace(/,/g,''));return s&&Number.isFinite(n)?String(Math.round(n)):s;};
       const output=source.map((r,i)=>[r[17]||i+1,dateText(r[19]),hour(r[21]),dateText(r[22]),hour(r[23]),r[12]||'',r[11]||'',r[8]||'',efficiency(r[13]),r[14]||'',r[15]||'',quantity(r[16]),quantity(calculateWorkOrderPlanQty1(r[16],r[24]))]);
       if(!output.length)return alert('복사할 셀 투입 계획이 없습니다.');
-      // 양식.xlsx와 같은 서식: 맑은 고딕 11, 가운데 정렬, 얇은 테두리, 흰 배경
-      const text=output.map(row=>row.map(value=>String(value??'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
-      const baseStyle="font-family:'맑은 고딕';font-size:11pt;color:#000;background:#FFFFFF;text-align:center;vertical-align:middle;white-space:nowrap;border:.5pt solid #000;height:16.5pt;";
-      const cell=(value,col)=>{const raw=String(value??'').trim();let style=baseStyle,shown=escapeHtml(raw);
-        if((col===1||col===3)&&/^\d{4}-\d{2}-\d{2}$/.test(raw)){const [y,m,d]=raw.split('-').map(Number);shown=(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000;style+="mso-number-format:'Short Date';";}
-        else if([5,6,7,9,10].includes(col)&&/^(0\d+|\d{12,}|\d+[-\/]\d+([-\/]\d+)?|\d+[eE]\d+)$/.test(raw))style+="mso-number-format:'\\@';"; // 코드가 숫자·날짜로 바뀌는 것 방지
-        return `<td style="${style}">${shown}</td>`;};
-      const widths=[64,94,64,94,64,94,120,82,64,64,64,64,64].map(w=>`<col style="width:${w}px">`).join('');
-      const html=`<table style="border-collapse:collapse"><colgroup>${widths}</colgroup><tbody>${output.map(row=>`<tr style="height:16.5pt">${row.map(cell).join('')}</tr>`).join('')}</tbody></table>`;
+      const widths=[80,89,80,89,80,89,115,80,80,80,80,75,80];
+      const baseStyle="font-family:'맑은 고딕';font-size:11pt;color:#000;background:#fff;text-align:center;vertical-align:middle;white-space:nowrap;border:.5pt solid #000;height:16.5pt;";
+      const accounting=String.raw`_-* #,##0_-;\-* #,##0_-;_-* "-"_-;_-@_-`;
+      function formatCell(value,col){
+        const raw=String(value??'').trim().replace(/[\t\r\n]+/g,' ');
+        let shown=raw, format='General', numeric='';
+        if(raw && (col===1||col===3) && /^\d{4}-\d{2}-\d{2}$/.test(raw)){
+          numeric=Date.parse(raw+'T00:00:00Z')/86400000+25569;
+          format='yyyy-mm-dd';
+        }else if(raw && [0,2,4,8,11,12].includes(col) && Number.isFinite(Number(raw))){
+          numeric=Number(raw);
+          if(col===8){
+            format='0.00%';
+            shown=(numeric*100).toFixed(2)+'%';
+          }else if(col===11){
+            format=accounting;
+            shown=numeric.toLocaleString('en-US');
+          }
+        }else if([5,6,7,9,10].includes(col)&&/^(0\d+|\d{12,}|\d+[-/]\d+|\d+[eE]\d+|[=+@])/.test(raw)){
+          format='\\@';
+        }
+        const attr=Number.isFinite(numeric)?' x:num="'+numeric+'"':'';
+        const style=baseStyle+'width:'+widths[col]+'px;mso-number-format:"'+format.replace(/"/g,'\\0022 ')+'";';
+        return {shown,html:'<td'+attr+' style="'+escapeHtml(style)+'">'+escapeHtml(shown)+'</td>'};
+      }
+      const formatted=output.map(row=>row.map(formatCell));
+      const text=formatted.map(row=>row.map(c=>c.shown).join('\t')).join('\n');
+      const columns=widths.map(w=>'<col width="'+w+'" style="width:'+w+'px">').join('');
+      const body=formatted.map(row=>'<tr style="height:16.5pt">'+row.map(c=>c.html).join('')+'</tr>').join('');
+      const html='<table xmlns:x="urn:schemas-microsoft-com:office:excel" style="border-collapse:collapse"><colgroup>'+columns+'</colgroup><tbody>'+body+'</tbody></table>';
       try{if(navigator.clipboard?.write&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);alert('복사했습니다.');return;}}catch{}
       await copyTextToClipboard(text,'서식 복사에 실패해 값만 복사했습니다.');
     }
 
+    function historyWrittenAt(record) {
+      const date=record.snapshot.writeDate||'';
+      const time=String(record.savedAt||'').match(/(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if(!time)return date;
+      const [,period,hour,minute,second='00']=time;
+      const hours=period ? Number(hour)%12+(period==='오후'?12:0) : Number(hour);
+      return (date+' '+String(hours).padStart(2,'0')+':'+minute+':'+second).trim();
+    }
     function renderHistoryWorkspace() {
-      const records=store.history.map((h,idx)=>({h,idx}));
-      if(historySort.key){
-        const val=(item,k)=>{const s=item.h.snapshot||{},o=s.order||{};if(k==='savedAt')return item.h.savedAt||'';if(k==='orderNo')return o.orderNo||'';if(k==='workplace')return o.workplace||'';if(k==='materialCode')return o.materialCode||'';if(k==='bomNo')return o.bomNo||'';if(k==='writeDate')return s.writeDate||'';if(k==='updatedLogs')return (item.h.updatedLogs||[]).length;return '';};
-        records.sort((a,b)=>{const av=val(a,historySort.key),bv=val(b,historySort.key);if(typeof av==='number'&&typeof bv==='number')return (av-bv)*historySort.dir;return String(av).localeCompare(String(bv),'ko',{numeric:true})*historySort.dir;});
+      const records=store.history.map((h,idx)=>({h,idx,writtenAt:historyWrittenAt(h)}));
+      const {key,dir}=historySort;
+      if(key){
+        const value=record=>{
+          if(key==='writeDate')return record.writtenAt;
+
+          return record.h.snapshot.order?.[key]||'';
+        };
+        const collator=new Intl.Collator('ko',{numeric:true});
+        records.sort((a,b)=>collator.compare(value(a),value(b))*dir);
       }
       const years=[...new Set(store.history.map(h=>String(h.snapshot.writeDate||'').slice(0,4)).filter(Boolean))].sort().reverse();
       const months=[...new Set(store.history.map(h=>String(h.snapshot.writeDate||'').slice(5,7)).filter(Boolean))].sort();
@@ -678,8 +749,8 @@
       const models=[...new Set(store.history.map(h=>h.snapshot.order?.materialCode).filter(Boolean))];
       const select=(id,label,values)=>`<select class="input" id="${id}"><option value="">${label} 전체</option>${values.map(v=>`<option>${escapeHtml(v)}</option>`).join('')}</select>`;
       const sortTh=(key,label)=>`<th><button type="button" class="sort-btn" data-action="sort-history" data-sort="${key}">${label}${historySort.key===key?(historySort.dir>0?' ↑':' ↓'):''}</button></th>`;
-      const trs=records.map(({h,idx:i})=>{const s=h.snapshot,o=s.order||{},open=expandedHistoryId===h.id;const query=[o.orderNo,o.workplace,o.materialCode,o.materialDesc,o.remark,s.author,s.dept,s.writeDate].join(' ').toLowerCase();return `<tr class="${open?'is-open':''}" data-id="${escapeHtml(h.id)}" data-search="${escapeHtml(query)}" data-workplace="${escapeHtml(o.workplace||'')}" data-model="${escapeHtml(o.materialCode||'')}" data-year="${escapeHtml(String(s.writeDate||'').slice(0,4))}" data-month="${escapeHtml(String(s.writeDate||'').slice(5,7))}" data-day="${escapeHtml(String(s.writeDate||'').slice(8,10))}"><td><input type="checkbox" data-history-select="${escapeHtml(h.id)}" aria-label="작업지시서 선택"></td><td>${escapeHtml(h.savedAt||'')}</td><td><strong>${escapeHtml(o.orderNo||'')}</strong></td><td>${escapeHtml(o.workplace||'')}</td><td>${escapeHtml(o.materialCode||'')}</td><td>${escapeHtml(o.bomNo||'')}</td><td>${escapeHtml(s.writeDate||'')}</td><td>${(h.updatedLogs||[]).length}회</td><td><button class="button" data-action="toggle-history" data-index="${i}">${open?'닫기':'열기'}</button> <button class="button" data-action="delete-history" data-index="${i}">삭제</button></td></tr>${open?`<tr class="history-expand-row"><td colspan="9"><div class="wo-history-detail"><div class="wo-history-tools"><div class="section-note">저장 당시 기준정보 스냅샷</div><div class="toolbar-actions"><button class="button" data-action="refresh-history" data-index="${i}">최신 기준정보 반영</button><button class="button" data-action="print-history" data-index="${i}">인쇄 / PDF</button><button class="button" data-action="export-history" data-index="${i}">엑셀 내보내기</button><button class="button" data-action="copy-history-cells" data-index="${i}">셀 투입 계획 복사</button><button class="button" data-action="edit-history-meta" data-index="${i}">작성 정보 수정</button></div></div><div>${renderWorkOrderSheet(s)}</div><div class="form-grid" style="margin-top:12px" id="history-edit-${i}" hidden><label>소속<input class="input" data-hist-field="dept" value="${escapeHtml(s.dept||'')}"></label><label>작성자<input class="input" data-hist-field="author" value="${escapeHtml(s.author||'')}"></label><label>작성일<input class="input" type="date" data-hist-field="writeDate" value="${escapeHtml(s.writeDate||'')}"></label><label>출력 범위<select class="input" data-hist-field="powerId">${store.powers.map(p=>`<option value="${escapeHtml(p.id)}" ${String(s.power?.id)===String(p.id)?'selected':''}>${escapeHtml(`${p.modelCode} · ${p.modelName} · ${p.id}`)}</option>`).join('')}</select></label><button class="button button-primary" data-action="save-history-meta" data-index="${i}">수정 저장</button></div></div></td></tr>`:''}`;}).join('');
-      return `<div class="page-head"><div><h1 class="page-title">${titles.history}</h1><p class="page-description">저장된 작업지시서와 당시 기준정보 스냅샷을 확인합니다.</p></div><div class="history-head-tools"><span class="section-note" id="historyCount">${records.length}건</span></div></div><div class="history-filters">${select('historyWorkplace','작업장',workspaces)}${select('historyModel','모델 코드',models)}${select('historyYear','연도',years)}<select class="input" id="historyMonth"><option value="">월 전체</option>${months.map(m=>`<option value="${escapeHtml(m)}">${Number(m)}월</option>`).join('')}</select><select class="input" id="historyDay"><option value="">일 전체</option>${days.map(d=>`<option value="${escapeHtml(d)}">${Number(d)}일</option>`).join('')}</select><button class="button" type="button" id="historyReset">초기화</button><input class="input search" id="historySearch" placeholder="오더·모델·작성자 검색"></div><div class="section table-wrap"><table class="history-table"><thead><tr><th style="width:40px"><input type="checkbox" id="historySelectAll" aria-label="전체 선택"></th>${sortTh('savedAt','저장 시각')}${sortTh('orderNo','생산 오더')}${sortTh('workplace','작업장')}${sortTh('materialCode','모델 코드')}${sortTh('bomNo','BOM')}${sortTh('writeDate','작성일')}${sortTh('updatedLogs','수정')}<th><button class="button history-bulk-del" type="button" data-action="delete-selected-history">선택 삭제</button></th></tr></thead><tbody id="historyRows">${trs||'<tr><td colspan="9" class="empty-cell">저장된 작업지시서가 없습니다.</td></tr>'}</tbody></table></div>`;
+      const trs=records.map(({h,idx:i,writtenAt})=>{const s=h.snapshot,o=s.order||{},open=expandedHistoryId===h.id;const query=[o.orderNo,o.workplace,o.materialCode,o.materialDesc,o.remark,s.author,s.dept,s.writeDate].join(' ').toLowerCase();return `<tr class="${open?'is-open':''}" data-id="${escapeHtml(h.id)}" data-search="${escapeHtml(query)}" data-workplace="${escapeHtml(o.workplace||'')}" data-model="${escapeHtml(o.materialCode||'')}" data-year="${escapeHtml(String(s.writeDate||'').slice(0,4))}" data-month="${escapeHtml(String(s.writeDate||'').slice(5,7))}" data-day="${escapeHtml(String(s.writeDate||'').slice(8,10))}"><td><input type="checkbox" data-history-select="${escapeHtml(h.id)}" aria-label="작업지시서 선택"></td><td><strong>${escapeHtml(o.orderNo||'')}</strong></td><td>${escapeHtml(o.workplace||'')}</td><td>${escapeHtml(o.materialCode||'')}</td><td>${escapeHtml(o.remark||'—')}</td><td>${escapeHtml(o.bomNo||'')}</td><td>${escapeHtml(writtenAt)}</td><td><button class="button" data-action="toggle-history" data-index="${i}">${open?'닫기':'열기'}</button> <button class="button" data-action="delete-history" data-index="${i}">삭제</button></td></tr>${open?`<tr class="history-expand-row"><td colspan="8"><div class="wo-history-detail"><div class="wo-history-tools"><div class="section-note">저장 당시 기준정보 스냅샷</div><div class="toolbar-actions"><button class="button" data-action="refresh-history" data-index="${i}">최신 기준정보 반영</button><button class="button" data-action="print-history" data-index="${i}">인쇄 / PDF</button><button class="button" data-action="export-history" data-index="${i}">엑셀 내보내기</button><button class="button" data-action="copy-history-cells" data-index="${i}">셀 투입 계획 복사</button><button class="button" data-action="edit-history-meta" data-index="${i}">작성 정보 수정</button></div></div><div>${renderWorkOrderSheet(s)}</div><div class="form-grid" style="margin-top:12px" id="history-edit-${i}" hidden><label>소속<input class="input" data-hist-field="dept" value="${escapeHtml(s.dept||'')}"></label><label>작성자<input class="input" data-hist-field="author" value="${escapeHtml(s.author||'')}"></label><label>작성일<input class="input" type="date" data-hist-field="writeDate" value="${escapeHtml(s.writeDate||'')}"></label><label>출력 범위<select class="input" data-hist-field="powerId">${store.powers.map(p=>`<option value="${escapeHtml(p.id)}" ${String(s.power?.id)===String(p.id)?'selected':''}>${escapeHtml(`${p.modelCode} · ${p.modelName} · ${p.id}`)}</option>`).join('')}</select></label><button class="button button-primary" data-action="save-history-meta" data-index="${i}">수정 저장</button></div></div></td></tr>`:''}`;}).join('');
+      return `<div class="page-head"><div><h1 class="page-title">${titles.history}</h1><p class="page-description">저장된 작업지시서와 당시 기준정보 스냅샷을 확인합니다.</p></div><div class="history-head-tools"><span class="section-note" id="historyCount">${records.length}건</span></div></div><div class="history-filters">${select('historyWorkplace','작업장',workspaces)}${select('historyModel','모델 코드',models)}${select('historyYear','연도',years)}<select class="input" id="historyMonth"><option value="">월 전체</option>${months.map(m=>`<option value="${escapeHtml(m)}">${Number(m)}월</option>`).join('')}</select><select class="input" id="historyDay"><option value="">일 전체</option>${days.map(d=>`<option value="${escapeHtml(d)}">${Number(d)}일</option>`).join('')}</select><input class="input search" id="historySearch" placeholder="오더·모델·비고·작성자 검색"><button class="button" type="button" id="historyReset">초기화</button></div><div class="section table-wrap"><table class="history-table"><thead><tr><th style="width:40px"><input type="checkbox" id="historySelectAll" aria-label="전체 선택"></th>${sortTh('orderNo','생산 오더')}${sortTh('workplace','작업장')}${sortTh('materialCode','모델 코드')}${sortTh('remark','비고')}${sortTh('bomNo','BOM')}${sortTh('writeDate','작성일시')}<th><button class="button history-bulk-del" type="button" data-action="delete-selected-history">선택 삭제</button></th></tr></thead><tbody id="historyRows">${trs||'<tr><td colspan="8" class="empty-cell">저장된 작업지시서가 없습니다.</td></tr>'}</tbody></table></div>`;
     }
     function bindHistoryWorkspace() {
       ['historySearch','historyWorkplace','historyModel','historyYear','historyMonth','historyDay'].forEach(id=>document.getElementById(id).addEventListener('input',filterHistoryRows));
@@ -711,7 +782,7 @@
       saveStore();switchView('history');
     }
     function handleHistoryAction(action, button) {
-      if(action==='sort-history'){const key=button.dataset.sort;historySort={key,dir:historySort.key===key?-historySort.dir:1};renderGeneric('history');return;}
+      if(action==='sort-history'){const key=button.dataset.sort;historySort={key,dir:historySort.key===key?-historySort.dir:1};saveHistorySort();renderGeneric('history');return;}
       if(action==='delete-selected-history'){const ids=[...document.querySelectorAll('#historyRows [data-history-select]:checked')].map(el=>el.dataset.historySelect);if(!ids.length)return alert('삭제할 작업지시서를 선택해 주세요.');if(!confirm(`선택한 ${ids.length}건의 작업지시서를 삭제할까요?`))return;const idSet=new Set(ids);store.history=store.history.filter(h=>!idSet.has(h.id));if(idSet.has(expandedHistoryId))expandedHistoryId='';saveStore();renderGeneric('history');return;}
       const i=Number(button.dataset.index), item=store.history[i];
       if(action==='toggle-history'){expandedHistoryId=expandedHistoryId===item.id?'':item.id;renderGeneric('history');}
@@ -874,27 +945,154 @@
     function handleInboundAction(action,button){if(action==='choose-inbound-sap'||action==='choose-inbound-pivot'){const input=document.getElementById('excelInput');input.dataset.importType=action==='choose-inbound-sap'?'inboundSap':'inboundPivot';input.click();return;}if(action==='load-inbound-sap')return importInboundSapRows(parsePaste(document.getElementById('inboundSapPaste').value));if(action==='clear-inbound-sap'){store.inboundSap=[];store.inboundSapSource='';saveStore();renderInboundTool();return;}if(action==='load-inbound-pivot')return importInboundPivotRows(parsePaste(document.getElementById('inboundPivotPaste').value));if(action==='toggle-inbound-panel'){const panel=button.dataset.panel;if(!['summary','groups','list'].includes(panel))return;store.inboundCollapsed=store.inboundCollapsed||{};store.inboundCollapsed[panel]=!store.inboundCollapsed[panel];const y=window.scrollY;saveStore();renderInboundTool();requestAnimationFrame(()=>window.scrollTo(0,y));return;}if(action==='reset-inbound-filters'){['inboundUsedFilter','inboundBlFilter','inboundStatus','inboundType','inboundLocationFilter','inboundEffFilter','inboundGradeFilter'].forEach(id=>document.getElementById(id).value='');document.getElementById('inboundSearch').value='';filterInboundRows();return;}if(action==='toggle-inbound-group'){const g=getInboundPivotGroups()[Number(button.dataset.index)];if(g){store.inboundPivotExpandedKey=store.inboundPivotExpandedKey===g.key?'':g.key;renderInboundTool();}return;}if(action==='save-inbound-item'){const i=Number(button.dataset.index),r=store.inboundPivot[i];if(!r)return;const field=name=>document.querySelector(`[data-pivot-field="${name}"][data-index="${i}"]`)?.value,grade=String(field('grade')||'').trim().toUpperCase(),eff=Number(field('effNum')),qty=Math.floor(Number(field('quality')));if(!grade||!(eff>0)||!(qty>0))return alert('색상, 0보다 큰 효율과 수량을 확인해 주세요.');r.grade=grade;r.effNum=eff;r.effText=`${eff.toFixed(2)}%`;r.quality=qty;r.batch=`${r.mmdd}0${eff.toFixed(1)}${grade}`;r.itemKey=`${r.blNo}||${r.lotKey||'SUMMARY'}||${eff.toFixed(2)}||${grade}||${qty}`;saveStore();renderInboundTool();return;}if(action==='delete-inbound-item'){const i=Number(button.dataset.index),r=store.inboundPivot[i];if(r&&confirm(`${r.lotKey||'SUMMARY'} 항목을 삭제할까요?`)){const prefix=`${r.id}_`;Object.keys(store.inboundUsed).filter(k=>k.startsWith(prefix)).forEach(k=>delete store.inboundUsed[k]);Object.keys(store.inboundRemarks).filter(k=>k.startsWith(prefix)).forEach(k=>delete store.inboundRemarks[k]);store.inboundPivot.splice(i,1);saveStore();renderInboundTool();}return;}if(action==='save-inbound-settings'){store.inboundPalletSize=Math.max(1,inboundNum(document.getElementById('inboundPalletSize').value));store.inboundMix=document.getElementById('inboundMix').value.trim()||'단독';saveStore();renderInboundTool();return;}if(action==='save-inbound-group'){const key=button.dataset.key,group=getInboundPivotGroups().find(g=>g.key===key);if(!group)return;const field=name=>[...document.querySelectorAll('[data-inbound-group-field]')].find(el=>el.dataset.key===key&&el.dataset.inboundGroupField===name)?.value,location=String(field('location')||'').trim().toUpperCase(),dateText=String(field('mmdd')||'').trim(),mmdd=dateText.replace(/\D/g,'');if(!location)return alert('셀 위치를 입력해 주세요.');if(!/^\d{4}$/.test(mmdd)||Number(mmdd.slice(0,2))<1||Number(mmdd.slice(0,2))>12||Number(mmdd.slice(2))<1||Number(mmdd.slice(2))>31)return alert('날짜를 MMDD 4자리로 입력해 주세요.');store.inboundPivot.filter(r=>r.blNo===key).forEach(r=>{r.location=location;r.mmdd=mmdd;r.batch=`${r.mmdd}0${r.effNum.toFixed(1)}${r.grade}`;});store.inboundPivotExpandedKey='';saveStore();renderInboundTool();return;}if(action==='delete-inbound-group'){const g=getInboundPivotGroups()[Number(button.dataset.index)];if(g&&confirm(`${g.blNo} 입고 예정 그룹을 삭제할까요?`)){const ids=new Set(store.inboundPivot.filter(r=>r.blNo===g.key).map(r=>r.id));store.inboundPivot=store.inboundPivot.filter(r=>!ids.has(r.id));saveStore();renderInboundTool();}return;}if(action==='copy-inbound')copyInboundRows();if(action==='export-inbound')exportInboundRows();}
     async function copyInboundRows(){const selected=[...document.querySelectorAll('#inboundPalletRows tr[data-search]:not([hidden])')],byId=new Map(getInboundPalletRows().map(r=>[r.rowId,r])),dateValue=value=>{const raw=String(value??'').trim();if(!raw)return '';if(/^\d+(?:\.\d+)?$/.test(raw)){const serial=Number(raw);if(serial>20000&&serial<80000)return new Date(Date.UTC(1899,11,30)+serial*86400000).toISOString().slice(0,10);}let m=raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);if(m){let year=Number(m[3]),month=Number(m[1]),day=Number(m[2]);if(month>12){year=Number(m[1]);month=Number(m[2]);day=Number(m[3]);}if(year<100)year+=year<70?2000:1900;if(month>=1&&month<=12&&day>=1&&day<=31)return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;}return raw;},output=selected.map(row=>{const checkbox=row.querySelector('[data-inbound-used]'),r=byId.get(checkbox?.dataset.inboundUsed);if(!r)return null;const forecast=r.status==='입고 예정',eff=Number(String(r.efficiency||'').replace(/%/g,''));return [forecast?r.status:r.location,forecast?r.blNo:'','','',r.batch,Number.isFinite(eff)?eff/100:'',r.grade,r.mixRatio,Number(r.qty)||0];}).filter(Boolean);if(!output.length)return alert('복사할 입고 데이터가 없습니다.');const text=output.map(row=>row.map(value=>String(value??'')).join('\t')).join('\n'),cellStyle="font-family:'맑은 고딕';font-size:10pt;text-align:center;vertical-align:middle;white-space:nowrap;background:#fff;color:#000;padding:0 4px;height:16.5pt;",widths=[96,113,96,83,96,96,96,96,96],colgroup=`<colgroup>${widths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`,html=`<table style="border-collapse:collapse;font-family:'맑은 고딕';font-size:10pt;background:#fff;color:#000">${colgroup}<tbody>${output.map(row=>`<tr>${row.map((value,col)=>{const style=cellStyle+(col===3||col===4||col===6||col===7||col===0||col===1?"mso-number-format:'\\@';":col===5?"mso-number-format:'0.00%';":col===8?"mso-number-format:'_-* #,##0_-;\\-* #,##0_-;_-* \"-\"_-;_-@_-';":'');return `<td style="${style.replace(/"/g,'&quot;')}">${value===''?'':escapeHtml(String(value))}</td>`;}).join('')}</tr>`).join('')}</tbody></table>`;try{if(navigator.clipboard?.write&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);alert('복사했습니다.');return;}}catch{}copyTextToClipboard(text);}
     function exportInboundRows(){if(!window.XLSX)return alert('엑셀 기능을 불러오지 못했습니다.');const rows=getInboundPalletRows(),data=[['창고 위치','Generation','구분','Material Code','Batch','효율','색상','믹스 비율','수량','셀 투입 순서','오더NO.'],...rows.map(r=>{const forecast=r.status==='입고 예정',eff=Number(String(r.efficiency||'').replace(/%/g,''));return [forecast?'입고 예정':r.location,forecast?r.blNo:'','','',r.batch,Number.isFinite(eff)?eff/100:'',r.grade,r.mixRatio,Number(r.qty)||0,'',''];})],ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:10.625},{wch:15.375},{wch:10.625},{wch:12.25},{wch:10.625},{wch:10},{wch:9},{wch:12},{wch:12},{wch:12},{wch:12}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cell 입고');XLSX.writeFile(wb,'Cell_입고_내보내기.xlsx');}
-    function exportWorkOrder(s) {
-      if(!window.XLSX)return alert('엑셀 기능을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
-      const o=s.order||{},bom=s.bom||{},power=s.power||{},rows=[],merges=[];
-      const blank=()=>Array(13).fill(''),addRow=values=>{const row=blank();values.forEach((value,i)=>row[i]=String(value??''));rows.push(row);return rows.length-1;},merge=(r,c1,c2)=>{if(c2>c1)merges.push({s:{r,c:c1},e:{r,c:c2}});},addSectionTitle=title=>{const r=addRow([title]);merge(r,0,12);rows.push(blank());};
-      let r=addRow([`${o.workplace||'작업장'} Line 작업지시서 (Module)`]);merge(r,0,9);rows[r][10]=String(o.orderNo||'');merge(r,10,12);rows.push(blank());
-      r=addRow(['작성일',s.writeDate,'소속',s.dept,'작성자',s.author||'—','작업장',o.workplace||'—']);
-      r=addRow(['모델코드',o.materialCode||bom.modelCode||'—','모델명',bom.modelName||o.materialDesc||'—','BOM 번호',o.bomNo||bom.bomNo||'—','생산 오더',o.orderNo||'']);
-      r=addRow(['오더 정보',o.remark||'—']);merge(r,1,12);rows.push(blank());
-      addSectionTitle(`출력 범위 · ${power.modelCode||''} ${power.modelName||''} (No. ${power.id||''})`);
-      const pWidths=[4,5,4],pHeaders=['출력(W)','출력 범위','출력 비율'];r=addRow(blank());let offset=0;pHeaders.forEach((h,i)=>{rows[r][offset]=h;merge(r,offset,offset+pWidths[i]-1);offset+=pWidths[i];});
-      const powerRows=(power.rows||[]).filter(x=>x.ratio!==null&&x.ratio!=='');if(powerRows.length)powerRows.forEach(x=>{const vals=[x.grade,`${Number(x.low).toFixed(2)} ~ ${Number(x.high).toFixed(2)}`,`${x.ratio}%`],rr=addRow(blank());let c=0;vals.forEach((v,i)=>{rows[rr][c]=String(v??'');merge(rr,c,c+pWidths[i]-1);c+=pWidths[i];});});else{r=addRow(['비율이 입력된 출력 등급이 없습니다.']);merge(r,0,12);}rows.push(blank());
-      addSectionTitle('주요 자재 품목');
-      const materialHeaders=['자재명','순서','BOM','SAP Code','SAP 자재명','단위'],materialWidths=[2,1,2,3,3,2];r=addRow(blank());offset=0;materialHeaders.forEach((h,i)=>{rows[r][offset]=h;merge(r,offset,offset+materialWidths[i]-1);offset+=materialWidths[i];});
-      const materials=bom.items||[];if(materials.length)materials.forEach((item,i)=>{const vals=[item.materialName,item.seq||i+1,item.bomSpec,item.sapCode,item.sapName,item.unit],rr=addRow(blank());let c=0;vals.forEach((v,j)=>{rows[rr][c]=String(v??'');merge(rr,c,c+materialWidths[j]-1);c+=materialWidths[j];});});else{r=addRow(['자재 항목 없음']);merge(r,0,12);}rows.push(blank());
-      addSectionTitle('셀 투입 계획');
-      const cellHeaders=['순서','시작 날짜','시작 시간','종료 날짜','종료 시간','Batch','Material Code','셀 위치','효율','COLOR','Mixing 비율','Cell 수량','계획 수량 (1)'];addRow(cellHeaders);
-      const cellRows=s.cellRows||[];if(cellRows.length)cellRows.forEach((x,i)=>addRow([x.sequence||i+1,x.startDate,x.startHour,x.endDate,x.endHour,x.batch,x.materialCode,x.location,x.efficiency,x.color,x.mixing,x.quantity,calculateWorkOrderPlanQty1(x.quantity,x.cellCount).toLocaleString('ko-KR')]));else{r=addRow(['연결된 셀 투입 계획 없음']);merge(r,0,12);}
-      r=addRow(['계획 수량 (2) · 전체 합계']);merge(r,0,11);rows[r][12]=calculateWorkOrderPlanTotal(cellRows).toLocaleString('ko-KR');
-      const ws=XLSX.utils.aoa_to_sheet(rows);ws['!merges']=merges;ws['!cols']=[{wch:15},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16},{wch:12},{wch:11},{wch:11},{wch:13},{wch:12},{wch:16}];
-      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'작업지시서');
-      const safe=String(o.orderNo||'work-order').replace(/[\\/:*?"<>|]/g,'_');XLSX.writeFile(wb,`작업지시서_${safe}.xlsx`,{bookType:'xlsx'});
+    function buildWorkOrderWorkbook(s) {
+      const book = new ExcelJS.Workbook();
+      const sheet = book.addWorksheet('작업지시서', {
+        views: [{showGridLines:false}],
+        pageSetup: {
+          orientation:'portrait', paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:0,
+          horizontalCentered:true,
+          margins:{left:.25,right:.25,top:.35,bottom:.35,header:.15,footer:.15}
+        }
+      });
+      // Each section shares a 100-unit grid, with its own column boundaries.
+      sheet.columns = Array.from({length:100},()=>({width:1.9}));
+      const order=s.order||{}, bom=s.bom||{}, power=s.power||{};
+      const font={name:'맑은 고딕',size:10,color:{argb:'FF111111'}};
+      const line={style:'thin',color:{argb:'FF999999'}};
+      const grid={left:line,right:line,top:line,bottom:line};
+      const header={bold:true,fill:true};
+      let row=0;
+      function next(height){
+        sheet.getRow(++row).height=height;
+      }
+      function field(start,end,value,style={}){
+        if(end>start)sheet.mergeCells(row,start,row,end);
+        const cell=sheet.getCell(row,start);
+        cell.value=value??'';
+        cell.font={...font,size:style.size||10,bold:!!style.bold};
+        cell.alignment={horizontal:style.align||'left',vertical:'middle',wrapText:true,indent:style.indent||0};
+        if(style.border)cell.border=style.border;
+        if(style.fill)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF0F0F0'}};
+        if(style.format)cell.numFmt=style.format;
+        const length=String(value??'').replace(/[^\x00-\x7f]/g,'xx').length;
+        const lines=Math.ceil(length/Math.max(1,(end-start+1)*1.65-(style.indent?4:1)));
+        sheet.getRow(row).height=Math.max(sheet.getRow(row).height,lines*14);
+        return cell;
+      }
+      function section(title){
+        next(9);
+        next(21);
+        field(1,100,title,{bold:true,border:{bottom:line}});
+        next(4);
+      }
+      function tableRow(widths,values,heading=false,left=[],formats={}){
+        next(heading?21:16);
+        let start=1;
+        widths.forEach((width,i)=>{
+          const alignLeft=left.includes(i);
+          field(start,start+width-1,values[i],{
+            ...(heading?header:{}),align:alignLeft?'left':'center',indent:alignLeft?1:0,
+            size:9,border:grid,format:formats[i]
+          });
+          start+=width;
+        });
+      }
+      next(32);
+      const titleBorder={bottom:{style:'medium',color:{argb:'FF111111'}}};
+      field(1,75,(order.workplace||'작업장')+' Line 작업지시서 (Module)',{bold:true,size:16,border:titleBorder});
+      field(76,100,String(order.orderNo||''),{bold:true,size:13,align:'right',border:titleBorder});
+      next(7);
+      const meta=[
+        ['작성일',s.writeDate],['소속',s.dept],['작성자',s.author],['작업장',order.workplace],
+        ['모델코드',order.materialCode||bom.modelCode],['모델명',bom.modelName||order.materialDesc],
+        ['BOM 번호',order.bomNo||bom.bomNo],['생산 오더',order.orderNo],['오더 정보',order.remark]
+      ];
+      meta.forEach(([label,value],i)=>{
+        if(i%4===0)next(21);
+        const start=1+i%4*25;
+        const labelWidth=i<4||i===5?5:7;
+        field(start,start+labelWidth-1,label,{bold:true});
+        field(start+labelWidth,i===8?100:start+24,value||'—');
+      });
+      next(6);
+      field(1,100,'',{border:{bottom:line}});
+      section('출력 범위 · '+(power.modelCode||'')+' '+(power.modelName||'')+' (No. '+(power.id||'')+')');
+      const grades=(power.rows||[]).filter(r=>r.ratio!=null&&r.ratio!=='');
+      function powerLine(values,heading){
+        next(22);
+        values.forEach((value,i)=>field(1+i*19,18+i*19,value,{
+          bold:heading,border:{bottom:{style:'thin',color:{argb:'FFDDDDDD'}}},
+          format:i===2&&!heading?(Number.isInteger(value*100)?'0%':'0.##%'):undefined
+        }));
+      }
+      if(grades.length){
+        powerLine(['출력(W)','출력 범위','출력 비율'],true);
+        for(const g of grades)powerLine([g.grade,Number(g.low).toFixed(2)+' ~ '+Number(g.high).toFixed(2),Number(g.ratio)/100],false);
+      }else{
+        next(20);
+        field(1,100,'비율이 입력된 출력 등급이 없습니다.');
+      }
+      section('주요 자재 품목');
+      const materialWidths=[7,5,27,12,40,9];
+      tableRow(materialWidths,['자재명','순서','BOM','SAP Code','SAP 자재명','단위'],true,[2,4]);
+      (bom.items||[]).forEach((r,i)=>tableRow(materialWidths,[
+        r.materialName,r.seq||i+1,r.bomSpec,r.sapCode,r.sapName,r.unit
+      ],false,[2,4]));
+      if(!bom.items?.length)tableRow([100],['자재 항목 없음']);
+      section('셀 투입 계획');
+      tableRow([5,12,12,9,12,8,6,7,10,9,10],[
+        '순서','시작 일시','종료 일시','Batch','Material Code','셀 위치','효율','COLOR','Mixing 비율','Cell 수량','계획 수량(1)'
+      ],true);
+      const plans=s.cellRows||[], first=row+1;
+      function dateValue(value){
+        const text=String(value??'').trim();
+        if(Number(text)>20000&&Number(text)<80000)return Math.floor(Number(text));
+        const label=planDateLabel(text);
+        const parts=label.match(/^(\d+)월\s*(\d+)일$/);
+        if(!parts)return label;
+        const month=Number(parts[1]), baseMonth=Number(s.writeDate?.slice(5,7));
+        let year=Number(s.writeDate?.slice(0,4))||new Date().getFullYear();
+        if(baseMonth>=11&&month<=2)year++;
+        if(baseMonth<=2&&month>=11)year--;
+        const explicit=text.match(/^(\d{4})[-/.]/);
+        return Date.UTC(explicit?Number(explicit[1]):year,month-1,Number(parts[2]))/86400000+25569;
+      }
+      const hour=v=>planHourLabel(v).replace(/^(\d+)시$/,'$1');
+      const formats={1:'m"월 "d"일"',2:'0"시"',3:'m"월 "d"일"',4:'0"시"',8:'0.00%',11:'#,##0',12:'#,##0'};
+      plans.forEach((r,i)=>{
+        const raw=r.rawCols||[];
+        const efficiency=planEfficiencyLabel(raw[13]??r.efficiency);
+        const start=hour(raw[21]??r.startHour), end=hour(raw[23]??r.endHour);
+        tableRow([5,8,4,8,4,9,12,8,6,7,10,9,10],[
+          r.sequence||i+1,dateValue(raw[19]??r.startDate),/^\d+$/.test(start)?Number(start):start,
+          dateValue(raw[22]??r.endDate),/^\d+$/.test(end)?Number(end):end,
+          raw[12]??r.batch,raw[11]??r.materialCode,raw[8]??r.location,
+          /^\d+(\.\d+)?%$/.test(efficiency)?parseFloat(efficiency)/100:efficiency,
+          raw[14]??r.color,raw[15]??r.mixing,Number(String(r.quantity||0).replace(/,/g,'')),
+          calculateWorkOrderPlanQty1(r.quantity,r.cellCount)
+        ],false,[],formats);
+      });
+      if(!plans.length)tableRow([100],['연결된 셀 투입 계획 없음']);
+      const col=sheet.getColumn(91).letter;
+      const total=plans.length?{formula:'SUM('+col+first+':'+col+row+')',result:calculateWorkOrderPlanTotal(plans)}:0;
+      tableRow([90,10],['계획 수량 (2) · 전체 합계',total],true,[],{1:'#,##0'});
+      return book;
+    }
+
+    async function exportWorkOrder(snapshot){
+      try{
+        const bytes=await buildWorkOrderWorkbook(snapshot).xlsx.writeBuffer();
+        const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+        const link=document.createElement('a');
+        link.href=url;
+        link.download='작업지시서_'+String(snapshot.order?.orderNo||'work-order').replace(/[^\w-]/g,'_')+'.xlsx';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),10000);
+      }catch(error){
+        console.error(error);
+        alert('작업지시서 엑셀 내보내기에 실패했습니다.');
+      }
     }
     function renderCellWorkspace() {
       const rows=store.cells||[];
@@ -1160,10 +1358,19 @@
       if(status)status.textContent=`${cloudStatus}${cloudUser?` · ${cloudUser.email||'Google 계정'}`:''}${cloudUser&&cloudLastSyncedAt?` · ${formatCloudSyncTime(cloudLastSyncedAt)}`:''}`;
     }
     function scheduleCloudSync(){if(cloudApplying||!cloudUser||!cloudDb)return;clearTimeout(cloudTimer);cloudStatus='변경사항 대기';updateCloudBadge();cloudTimer=setTimeout(()=>cloudPush(true),1500);}
-    async function cloudPush(quiet=false){if(!cloudUser||!cloudDb){cloudStatus='Google 로그인 필요';updateCloudBadge();if(!quiet)alert('먼저 Google 로그인해 주세요.');return;}clearTimeout(cloudTimer);try{const pending=localStorage.getItem(RESTORE_PENDING_KEY),data=JSON.stringify(store);if(new Blob([data]).size>900000)throw new Error('데이터가 Firestore 문서 제한에 가까워졌습니다. 불필요한 이력을 정리하거나 JSON 백업을 사용하세요.');cloudStatus='동기화 중';updateCloudBadge();await cloudDb.collection('users').doc(cloudUser.uid).collection('appData').doc('orderDesk').set({data:store,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),appVersion:1});if(pending&&localStorage.getItem(RESTORE_PENDING_KEY)===pending)localStorage.removeItem(RESTORE_PENDING_KEY);cloudLastSyncedAt=new Date().toISOString();localStorage.setItem(`${CLOUD_LAST_SYNC_KEY}:${cloudUser.uid}`,cloudLastSyncedAt);cloudStatus='클라우드 동기화됨';updateCloudBadge();}catch(err){cloudStatus='동기화 실패';updateCloudBadge();if(!quiet)alert(`동기화 실패: ${err.message}`);}}
+    async function cloudPush(quiet=false){if(!cloudUser||!cloudDb){cloudStatus='Google 로그인 필요';updateCloudBadge();if(!quiet)alert('먼저 Google 로그인해 주세요.');return;}clearTimeout(cloudTimer);try{const pending=localStorage.getItem(RESTORE_PENDING_KEY),data=JSON.stringify(store);if(new Blob([data]).size>900000)throw new Error('데이터가 Firestore 문서 제한에 가까워졌습니다. 불필요한 이력을 정리하거나 JSON 백업을 사용하세요.');cloudStatus='동기화 중';updateCloudBadge();await cloudDb.collection('users').doc(cloudUser.uid).collection('appData').doc('orderDesk').set({data:store,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),appVersion:1},{mergeFields:['data','updatedAt','appVersion']});if(pending&&localStorage.getItem(RESTORE_PENDING_KEY)===pending)localStorage.removeItem(RESTORE_PENDING_KEY);cloudLastSyncedAt=new Date().toISOString();localStorage.setItem(`${CLOUD_LAST_SYNC_KEY}:${cloudUser.uid}`,cloudLastSyncedAt);cloudStatus='클라우드 동기화됨';updateCloudBadge();}catch(err){cloudStatus='동기화 실패';updateCloudBadge();if(!quiet)alert(`동기화 실패: ${err.message}`);}}
     function mergeCloudArray(remote,local,keyFn){const map=new Map();[...(remote||[]),...(local||[])].forEach((x,i)=>{const k=keyFn(x,i);if(map.has(k)){if(JSON.stringify(x)!==JSON.stringify(map.get(k)))map.set(k,x);}else map.set(k,x);});return [...map.values()];}
     function mergeCloudStores(remote,local){const out={...remote,...local},keys={orders:x=>x.orderNo,boms:x=>x.bomNo,cells:(x,i)=>`${x.orderNo}|${x.rawCols?.[17]||i}|${x.rawCols?.[12]||''}`,history:x=>x.id,opsOrders:(x,i)=>x.id||`${x.line}|${x.orderNo}|${i}`,opsMaterials:(x,i)=>x.id||`${x.code}|${x.bom}|${i}`,inboundSap:(x,i)=>x.id||`${x.batch}|${i}`,inboundPivot:(x,i)=>x.id||`${x.blNo}|${x.batch}|${i}`,mixInputs:(x,i)=>x.id||`${x.efficiency}|${x.quantity}|${i}`};Object.entries(keys).forEach(([k,fn])=>out[k]=mergeCloudArray(remote?.[k],local?.[k],fn));['opsHeaders','inboundUsed','inboundRemarks','bomHighlights'].forEach(k=>out[k]={...(remote?.[k]||{}),...(local?.[k]||{})});return out;}
-    async function reconcileCloudData(){try{cloudApplying=true;const ref=cloudDb.collection('users').doc(cloudUser.uid).collection('appData').doc('orderDesk'),snap=await ref.get();if(!snap.exists||localStorage.getItem(RESTORE_PENDING_KEY)){cloudStatus='클라우드에 데이터 저장 중';updateCloudBadge();cloudApplying=false;await cloudPush(true);return;}const remote=snap.data()?.data;if(!remote||typeof remote!=='object'||Array.isArray(remote))throw new Error('클라우드 데이터 형식이 올바르지 않습니다.');store={...loadStore(),...remote};localStorage.setItem(APP_KEY,JSON.stringify(store));updateDashboard();const remoteTime=snap.data()?.updatedAt?.toDate?.();cloudLastSyncedAt=remoteTime?remoteTime.toISOString():new Date().toISOString();localStorage.setItem(`${CLOUD_LAST_SYNC_KEY}:${cloudUser.uid}`,cloudLastSyncedAt);cloudStatus='클라우드 동기화됨';updateCloudBadge();}catch(err){cloudStatus='클라우드 데이터 확인 실패';updateCloudBadge();console.error('클라우드 자동 동기화 실패:',err);if(document.getElementById('firebaseConfigInput'))alert(`클라우드 데이터를 불러오지 못했습니다: ${err.message}`);}finally{cloudApplying=false;}}
+    async function reconcileCloudData(){try{cloudApplying=true;const ref=cloudDb.collection('users').doc(cloudUser.uid).collection('appData').doc('orderDesk'),snap=await ref.get();if(!snap.exists||localStorage.getItem(RESTORE_PENDING_KEY)){cloudStatus='클라우드에 데이터 저장 중';updateCloudBadge();cloudApplying=false;await cloudPush(true);if(!snap.exists&&historySort.key&&cloudStatus==='클라우드 동기화됨')saveHistorySort();return;}const remote=snap.data()?.data;if(!remote||typeof remote!=='object'||Array.isArray(remote))throw new Error('클라우드 데이터 형식이 올바르지 않습니다.');store={...loadStore(),...remote};
+      const savedSort=readHistorySort(snap.data()?.historySort);
+      if(savedSort.key){
+        historySort=savedSort;
+        localStorage.setItem(historySortKey,JSON.stringify(historySort));
+      }else if(historySort.key)saveHistorySort();
+      localStorage.setItem(APP_KEY,JSON.stringify(store));
+      updateDashboard();
+      if(document.querySelector('.nav-item[aria-current="page"][data-view="history"]'))renderGeneric('history');
+      const remoteTime=snap.data()?.updatedAt?.toDate?.();cloudLastSyncedAt=remoteTime?remoteTime.toISOString():new Date().toISOString();localStorage.setItem(`${CLOUD_LAST_SYNC_KEY}:${cloudUser.uid}`,cloudLastSyncedAt);cloudStatus='클라우드 동기화됨';updateCloudBadge();}catch(err){cloudStatus='클라우드 데이터 확인 실패';updateCloudBadge();console.error('클라우드 자동 동기화 실패:',err);if(document.getElementById('firebaseConfigInput'))alert(`클라우드 데이터를 불러오지 못했습니다: ${err.message}`);}finally{cloudApplying=false;}}
     async function handleCloudAction(action){if(action==='cloud-config'){const input=document.getElementById('firebaseConfigInput');try{const cfg=JSON.parse(input.value);localStorage.setItem(FIREBASE_CONFIG_KEY,JSON.stringify(cfg));await initializeCloud(cfg);}catch(err){alert(`Firebase 설정 JSON을 확인해 주세요: ${err.message}`);}renderBackupTool();return;}if(action==='cloud-login'){if(!cloudAuth){const cfg=localStorage.getItem(FIREBASE_CONFIG_KEY);if(!cfg)return alert('Firebase 웹 앱 설정 JSON을 먼저 저장해 주세요.');await initializeCloud(cfg);}if(!cloudAuth)return alert('현재 주소에서는 Firebase 로그인을 시작할 수 없습니다. HTTP/HTTPS 주소로 앱을 열어 주세요.');try{await cloudAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(err){alert(`Google 로그인 실패: ${err.message}`);}return;}if(action==='cloud-logout'){if(cloudAuth)await cloudAuth.signOut();cloudUser=null;cloudStatus='로그아웃됨';updateCloudBadge();renderBackupTool();return;}if(action==='cloud-sync')return cloudPush(false);}
     function emptyTitle(id) { return ({create:'작업지시서를 만들 준비가 되면 여기에 표시됩니다',history:'저장된 작업지시서가 없습니다',orders:'아직 등록된 오더가 없습니다',boms:'등록된 BOM이 없습니다',cells:'셀 투입 계획이 없습니다',powers:'출력 범위가 등록되지 않았습니다',backup:'백업 파일을 만들거나 복원할 수 있습니다',production:'검증할 오더를 불러오면 라인별로 정리됩니다',inbound:'입고 재고를 가져오면 파렛트 단위로 표시됩니다',mixing:'재고와 효율을 입력하면 조합 결과를 계산합니다',bom:'모델 또는 자재 코드를 검색해 BOM을 확인합니다'})[id]; }
     function emptyDescription(id) { return ({create:'먼저 생산 오더, BOM, 셀 투입 계획과 출력 범위를 등록해 주세요.',history:'작업지시서를 저장하면 생성 당시 정보와 함께 이곳에 쌓입니다.',orders:'엑셀 파일 또는 표 데이터를 가져와 오더 목록을 등록할 수 있습니다.',boms:'모델 코드와 BOM 번호를 연결해 주요 자재를 관리합니다.',cells:'엑셀 계획 데이터를 불러와 오더 번호와 일정 정보를 확인합니다.',powers:'모델별 출력 등급, 범위, 비율을 관리합니다.',backup:'현재 브라우저에 저장된 업무 데이터를 안전하게 보관합니다.',production:'검증 대상 오더를 불러오고 라인별 점검을 시작하세요.',inbound:'일반 재고와 입고 예정 재고를 각각 등록할 수 있습니다.',mixing:'효율 구간과 투입 가능한 셀 재고를 지정해 최적 조합을 찾습니다.',bom:'두 BOM 비교와 자재 소진 계산도 이 작업 공간에서 이어집니다.'})[id]; }
