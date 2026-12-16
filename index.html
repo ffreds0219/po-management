@@ -646,29 +646,25 @@
       const rows=snapshot.cellRows||[],source=rows.some(x=>Array.isArray(x.rawCols))?rows.map(x=>x.rawCols):store.cells.filter(x=>String(x.orderNo||'').trim()===String(snapshot.order?.orderNo||'').trim()).map(x=>x.rawCols||[]);
       const written=String(snapshot.writeDate||''),baseYear=Number(written.slice(0,4))||new Date().getFullYear(),baseMonth=Number(written.slice(5,7))||new Date().getMonth()+1;
       const dateParts=value=>{const s=String(value??'').trim();if(!s)return null;if(/^\d+(?:\.\d+)?$/.test(s)){const n=Number(s);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);return [d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()];}}const short=s.match(/^(\d{1,2})\s*(?:월|[-/.])\s*(\d{1,2})\s*일?$/);if(short){const month=Number(short[1]),year=baseMonth>=11&&month<=2?baseYear+1:baseMonth<=2&&month>=11?baseYear-1:baseYear;return [year,month,Number(short[2])];}const full=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(full)return [Number(full[1]),Number(full[2]),Number(full[3])];const d=new Date(s);return Number.isNaN(d.getTime())?null:[d.getFullYear(),d.getMonth()+1,d.getDate()];};
-      const dateLabel=value=>{const p=dateParts(value);return p?`${p[1]}월 ${p[2]}일`:String(value??'').trim();};
-      const dateSerial=value=>{const p=dateParts(value);return p?(Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(1899,11,30))/86400000:null;};
+      const dateText=value=>{const p=dateParts(value);return p?`${p[0]}-${String(p[1]).padStart(2,'0')}-${String(p[2]).padStart(2,'0')}`:String(value??'').trim();};
       const hour=value=>{const s=String(value??'').trim();if(!s)return '';const m=s.match(/^(\d{1,2}):\d{2}/);if(m)return String(Number(m[1]));const n=Number(s);if(Number.isFinite(n)&&n>=0&&n<1&&s.includes('.'))return String(Math.round(n*24)%24);if(Number.isFinite(n)&&n>=0&&n<=24)return String(Math.floor(n));return s.replace(/시$/,'');};
-      const efficiency=value=>{const s=String(value??'').trim();if(!s)return '';const n=Number(s.replace(/%/g,''));return Number.isFinite(n)?`${(s.includes('%')||n>=1?n:n*100).toFixed(2)}%`:s;};
-      const quantity=value=>{const s=String(value??'').trim(),n=Number(s.replace(/,/g,''));return s&&Number.isFinite(n)?Math.round(n).toLocaleString('en-US'):s;};
-      const output=source.map((r,i)=>[r[17]||i+1,dateLabel(r[19]),hour(r[21]),dateLabel(r[22]),hour(r[23]),r[12]||'',r[11]||'',r[8]||'',efficiency(r[13]),r[14]||'',r[15]||'',quantity(r[16]),quantity(calculateWorkOrderPlanQty1(r[16],r[24]))]);
+      const efficiency=value=>{const s=String(value??'').trim();if(!s)return '';const n=Number(s.replace(/%/g,''));return Number.isFinite(n)?String(Number((s.includes('%')||n>=1?n/100:n).toFixed(6))):s;};
+      const quantity=value=>{const s=String(value??'').trim(),n=Number(s.replace(/,/g,''));return s&&Number.isFinite(n)?String(Math.round(n)):s;};
+      const output=source.map((r,i)=>[r[17]||i+1,dateText(r[19]),hour(r[21]),dateText(r[22]),hour(r[23]),r[12]||'',r[11]||'',r[8]||'',efficiency(r[13]),r[14]||'',r[15]||'',quantity(r[16]),quantity(calculateWorkOrderPlanQty1(r[16],r[24]))]);
       if(!output.length)return alert('복사할 셀 투입 계획이 없습니다.');
-      const hourText=value=>value===''?'':`${Number(value)===0?'':value}시`;
-      const text=output.map(row=>row.map((value,col)=>String((col===2||col===4)&&Number.isFinite(Number(value))?hourText(value):value??'')).join('\t')).join('\n');
-      const xl=format=>`mso-number-format:'${format.replace(/\\/g,'\\\\').replace(/"/g,'\\0022')}';`;
-      const dateFormat=xl('m"월"\\ d"일"'),hourFormat=xl('##"시"'),mixFormat=xl('0_);[Red]\\(0\\)'),qtyFormat=xl('_(* #,##0_);_(* \\(#,##0\\);_(* "-"??_);_(@_)'),planFormat=xl('_-* #,##0_-;\\-* #,##0_-;_-* "-"_-;_-@_-');
-      const baseStyle="font-family:'맑은 고딕';font-size:11pt;color:#000;vertical-align:middle;white-space:nowrap;border:.5pt solid #000;height:17.25pt;";
-      const td=(style,value)=>`<td style="${baseStyle}${style}">${value}</td>`;
-      const htmlValue=(value,col,rowIndex)=>{const raw=String(value??'').trim(),center=col<11?'text-align:center;':'',size=col===10?'font-size:12pt;':'',bold=col===12?'font-weight:700;':'',style=center+size+bold;if(!raw)return td(style,'');const n=Number(raw.replace(/[,%]/g,''));
-        if(col===1||col===3){const serial=dateSerial(source[rowIndex][col===1?19:22]);return serial===null?td(style,escapeHtml(raw)):td(style+dateFormat,serial);}
-        if(col===8&&Number.isFinite(n))return td(style+xl('0.00%'),Number((n/100).toFixed(6)));
-        if(Number.isFinite(n)){if(col===0)return td(style,n);if(col===2||col===4)return td(style+hourFormat,n);if(col===10)return td(style+(Number.isInteger(n)&&!raw.includes('%')?mixFormat:''),escapeHtml(raw));if(col===11)return td(style+qtyFormat,n);if(col===12)return td(style+planFormat,n);}
-        return td(style+(col===10?mixFormat:xl('\\@')),escapeHtml(raw));};
-      const widths=[9,9,9,9,9,9,14.375,9,9,9,9,9,9].map(w=>`<col style="width:${Math.round(w*7)}px">`).join('');
-      const html=`<table style="border-collapse:collapse;font-family:'맑은 고딕';font-size:11pt;color:#000"><colgroup>${widths}</colgroup><tbody>${output.map((row,rowIndex)=>`<tr style="height:17.25pt">${row.map((value,col)=>htmlValue(value,col,rowIndex)).join('')}</tr>`).join('')}</tbody></table>`;
+      // 양식.xlsx와 같은 서식: 맑은 고딕 11, 가운데 정렬, 얇은 테두리, 흰 배경
+      const text=output.map(row=>row.map(value=>String(value??'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+      const baseStyle="font-family:'맑은 고딕';font-size:11pt;color:#000;background:#FFFFFF;text-align:center;vertical-align:middle;white-space:nowrap;border:.5pt solid #000;height:16.5pt;";
+      const cell=(value,col)=>{const raw=String(value??'').trim();let style=baseStyle,shown=escapeHtml(raw);
+        if((col===1||col===3)&&/^\d{4}-\d{2}-\d{2}$/.test(raw)){const [y,m,d]=raw.split('-').map(Number);shown=(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000;style+="mso-number-format:'Short Date';";}
+        else if([5,6,7,9,10].includes(col)&&/^(0\d+|\d{12,}|\d+[-\/]\d+([-\/]\d+)?|\d+[eE]\d+)$/.test(raw))style+="mso-number-format:'\\@';"; // 코드가 숫자·날짜로 바뀌는 것 방지
+        return `<td style="${style}">${shown}</td>`;};
+      const widths=[64,94,64,94,64,94,120,82,64,64,64,64,64].map(w=>`<col style="width:${w}px">`).join('');
+      const html=`<table style="border-collapse:collapse"><colgroup>${widths}</colgroup><tbody>${output.map(row=>`<tr style="height:16.5pt">${row.map(cell).join('')}</tr>`).join('')}</tbody></table>`;
       try{if(navigator.clipboard?.write&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);alert('복사했습니다.');return;}}catch{}
-      copyTextToClipboard(text,'서식 복사에 실패해 글자만 복사했습니다.');
+      await copyTextToClipboard(text,'서식 복사에 실패해 값만 복사했습니다.');
     }
+
     function renderHistoryWorkspace() {
       const records=store.history.map((h,idx)=>({h,idx}));
       if(historySort.key){
