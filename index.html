@@ -1990,4 +1990,110 @@
       e.preventDefault();
       const found = resolveExcelDropTarget(e.target);
       if (activeExcelDropZone && activeExcelDropZone !== found?.zone) activeExcelDropZone.classList.remove('excel-drop-active');
-      activeExcelDropZone = found?
+      activeExcelDropZone = found?.zone || null;
+      if (activeExcelDropZone) activeExcelDropZone.classList.add('excel-drop-active');
+    });
+    window.addEventListener('dragleave', e => {
+      if (activeExcelDropZone && (!e.relatedTarget || !activeExcelDropZone.contains(e.relatedTarget))) {
+        activeExcelDropZone.classList.remove('excel-drop-active');
+        activeExcelDropZone = null;
+      }
+    });
+    window.addEventListener('drop', async e => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      e.preventDefault();
+      const found = resolveExcelDropTarget(e.target);
+      if (activeExcelDropZone) { activeExcelDropZone.classList.remove('excel-drop-active'); activeExcelDropZone = null; }
+      const file = e.dataTransfer?.files?.[0];
+      if (found && file) await processExcelImportFile(file, found.type);
+    });
+    function handleAction(id,button) {
+      if(id.startsWith('cloud-')){handleCloudAction(id);return;}
+      if(id==='backup-download'){downloadJsonBackup();return;}
+      if(id==='backup-restore'){document.getElementById('backupInput').click();return;}
+      if(id==='backup-reset'){if(!confirm('이 브라우저에 저장된 모든 오더, BOM, 계획, 작업지시서와 도구 데이터를 삭제할까요? 먼저 백업을 내려받는 것을 권장합니다.'))return;localStorage.removeItem(APP_KEY);store=loadStore();currentPreview=null;saveStore();renderBackupTool();alert('저장 데이터를 초기화했습니다.');return;}
+      if(id==='mix-import'||id==='mix-paste-import'){importMixInputs();return;}
+      if(id==='mix-choose-file'){document.getElementById('mixFileInput')?.click();return;}
+      if(id==='mix-add-row'){store.mixInputs.push({id:`mix_${Date.now()}`,efficiency:'',quantity:'',color:''});store.mixResults=null;saveStore();renderMixingTool();const last=document.querySelector('#view-mixing [data-mix-field="efficiency"][data-index="'+(store.mixInputs.length-1)+'"]');last?.focus();return;}
+      if(id==='mix-delete-selected'){const selected=[...document.querySelectorAll('#view-mixing [data-mix-select]:checked')].map(x=>Number(x.dataset.mixSelect)).sort((a,b)=>b-a);if(!selected.length)return alert('삭제할 재고 행을 선택해 주세요.');selected.forEach(i=>store.mixInputs.splice(i,1));store.mixResults=null;saveStore();renderMixingTool();return;}
+      if(id==='mix-import-inbound'){const rows=getInboundPalletRows().filter(x=>Number(x.efficiency.replace('%',''))>0&&x.qty>0);if(!rows.length)return alert('Cell 입고에 불러올 재고가 없습니다.');if(store.mixInputs.length&&!confirm(`현재 ${store.mixInputs.length}개 재고 행을 입고 재고 ${rows.length}개 행으로 바꿀까요?`))return;store.mixInputs=rows.map((x,i)=>({id:`mix_in_${x.rowId}_${i}`,efficiency:Number(x.efficiency.replace('%','')),quantity:Number(x.qty),color:x.grade}));store.mixResults=null;saveStore();renderMixingTool();return;}
+      if(id==='mix-calculate'){calculateMixing();return;}
+      if(id==='mix-clear'){store.mixInputs=[];store.mixResults=null;saveStore();renderMixingTool();return;}
+      if(id==='mix-delete-row'){const i=Number(button?.dataset.index);store.mixInputs.splice(i,1);store.mixResults=null;saveStore();renderMixingTool();return;}
+      if(id==='mix-copy'){const data=mixResultTsv();if(!data)return alert('먼저 조합을 계산해 주세요.');copyTextToClipboard(data);return;}
+      if(id==='mix-export'){exportMixXlsx();return;}
+      if(id==='bom-search'){window.bomFilters={query:document.getElementById('bomFilterQuery').value.trim().toLowerCase()};renderBomManager();return;}
+      if(id==='bom-clear-search'){window.bomFilters={query:''};renderBomManager();return;}
+      if(id==='bom-detail'){const no=button?.dataset.bom;if(!no)return;window.bomExpandedNo=window.bomExpandedNo===no?'':no;window.bomSelected=new Set();renderBomManager();return;}
+      if(id==='bom-detail-close'){window.bomExpandedNo='';window.bomSelected=new Set();renderBomManager();return;}
+      if(id==='bom-mark'){const key=button?.dataset.key,mark=button?.dataset.mark;if(!key||!mark)return;store.bomHighlights[key]=store.bomHighlights[key]===mark?'':mark;saveStore();renderBomManager();return;}
+      if(id==='bom-delete-selected'){const selected=[...(window.bomSelected||[])];if(!selected.length)return alert('삭제할 자재 행을 선택해 주세요.');if(!confirm(`선택한 ${selected.length}개 자재 행을 삭제할까요?`))return;const grouped=new Map();selected.forEach(k=>{const at=k.lastIndexOf('|'),bom=k.slice(0,at),idx=Number(k.slice(at+1));if(!grouped.has(bom))grouped.set(bom,[]);grouped.get(bom).push(idx);});grouped.forEach((indices,bomNo)=>{const record=store.boms.find(b=>b.bomNo===bomNo);if(record){indices.sort((a,b)=>b-a).forEach(i=>record.items.splice(i,1));record.updatedAt=new Date().toLocaleString('ko-KR');}});window.bomSelected=new Set();saveStore();renderBomManager();return;}
+      if(id==='bom-compare'){runBomCompare();return;}
+      if(id==='bom-export-compare'){exportBomCompare();return;}
+      if(id==='bom-depletion'){calculateDepletion();return;}
+    }
+    document.getElementById('backupInput').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{
+      const parsed=JSON.parse(await file.text());validateBackup(parsed);
+      if(!confirm(`아래 백업 파일로 현재 자료를 모두 바꿉니다.\n\n파일: ${file.name}\n생산 오더 ${parsed.orders.length}건 · BOM ${parsed.boms.length}건 · 작업지시서 이력 ${(parsed.history||[]).length}건\n\n현재 자료는 삭제되며 되돌릴 수 없습니다. 필요하면 취소하고 먼저 백업을 받으세요. 계속할까요?`))return;
+      const next=loadStore(parsed);
+      try{localStorage.setItem(APP_KEY,JSON.stringify(next));}catch{throw new Error('브라우저 저장 공간이 부족해 기존 자료를 유지했습니다.');}
+      if(cloudUser||Object.keys(localStorage).some(k=>k.startsWith(`${CLOUD_LAST_SYNC_KEY}:`)))localStorage.setItem(RESTORE_PENDING_KEY,String(Date.now()));
+      store=next;currentPreview=null;expandedHistoryId='';updateDashboard();scheduleCloudSync();alert('백업 데이터를 복원했습니다.');switchView('home');
+      }catch(err){alert(`복원하지 못했습니다: ${err.message}`);}finally{e.target.value='';}});
+    const mobileMenu = matchMedia('(max-width: 680px)');
+    const menuToggle = document.getElementById('menuToggle');
+    const appShell = document.getElementById('app');
+    const sidebar = document.getElementById('appSidebar');
+    const workspace = document.querySelector('.main');
+
+    function updateMenuToggle() {
+      if (mobileMenu.matches) {
+        menuToggle.setAttribute('aria-expanded', String(appShell.classList.contains('mobile-open')));
+      } else {
+        menuToggle.removeAttribute('aria-expanded');
+      }
+    }
+
+    function closeMobileMenu() {
+      if (!appShell.classList.contains('mobile-open')) return;
+      appShell.classList.remove('mobile-open');
+      workspace.inert = false;
+      updateMenuToggle();
+      menuToggle.focus();
+    }
+
+    menuToggle.addEventListener('click', () => {
+      if (mobileMenu.matches) {
+        if (appShell.classList.contains('mobile-open')) {
+          closeMobileMenu();
+        } else {
+          appShell.classList.add('mobile-open');
+          updateMenuToggle();
+          workspace.inert = true;
+          (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector('.brand')).focus();
+        }
+      } else {
+        appShell.classList.toggle('sidebar-collapsed');
+      }
+    });
+    document.getElementById('scrim').addEventListener('click', closeMobileMenu);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeMobileMenu();
+    });
+    mobileMenu.addEventListener('change', () => {
+      closeMobileMenu();
+      updateMenuToggle();
+    });
+    updateMenuToggle();
+    document.getElementById('syncButton').addEventListener('click', () => cloudUser?cloudPush(false):cloudAuth?handleCloudAction('cloud-login'):switchView('backup'));
+    document.getElementById('logoutButton').addEventListener('click', () => handleCloudAction('cloud-logout'));
+    document.getElementById('themeToggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+    updateDashboard();
+    const savedFirebaseConfig=localStorage.getItem(FIREBASE_CONFIG_KEY);
+    if(!savedFirebaseConfig)localStorage.setItem(FIREBASE_CONFIG_KEY,JSON.stringify(FIREBASE_CONFIG_DEFAULT));
+    initializeCloud(savedFirebaseConfig||FIREBASE_CONFIG_DEFAULT);
+  </script>
+</body>
+</html>
+
