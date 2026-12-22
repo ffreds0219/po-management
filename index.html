@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff">
   <title>오더 관리 시스템</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js" defer></script>
-  <script src="templates/exceljs.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/javascript-lp-solver@0.4.24/prod/solver.js" defer></script>
   <style>
     :root {
@@ -581,7 +581,7 @@
     function validateBackup(data){
       const isObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
       if(!isObject(data)||!Array.isArray(data.orders)||!Array.isArray(data.boms))throw new Error('백업 파일 구조가 올바르지 않습니다.');
-      const base=loadStore(null),textLists=['opsChangePresets','opsTransitionPresets'];
+      const base=loadStore(null),textLists=['opsMixPresets','opsChangePresets','opsTransitionPresets'];
       Object.entries(data).forEach(([key,value])=>{if(!(key in base))return;const sample=base[key];let ok;
         if(Array.isArray(sample))ok=Array.isArray(value)&&value.every(x=>textLists.includes(key)?typeof x==='string':isObject(x));
         else if(sample===null)ok=value===null||typeof value==='object';
@@ -591,8 +591,8 @@
       if((data.history||[]).some(h=>!isObject(h.snapshot)))throw new Error(`'history' 항목의 형식이 올바르지 않습니다.`);
     }
     function loadStore(source) {
-      const base={orders:[],boms:[],cells:[],powers:[],history:[],opsOrders:[],opsMaterials:[],opsHeaders:{J1:'J1 작업 공지',J2:'J2 작업 공지',J3:'J3 작업 공지'},opsWriter:'모듈생산팀 임현수',opsNoticeDate:'',opsBomRef:'ZPPGTE0320(SAP)',opsHeaderNotice:['모듈 C, Z급 모두 라벨에 원산지 표기 必','국내향은 C급 모듈에 A급 라벨 부착','','Tongwei A/B/C Color 믹싱 불가 (A는 light blue / B 는 blue / C 는 Dark blue)','Aiko A+B Color 믹싱 가능 / B+C Color 믹싱 가능 (A+C 믹싱 불가)','JIETAI, JTPV HEP D/B/LB Color 믹싱 불가','내부셀 A1+A2 믹싱 가능 (A1/A2+UL 믹싱 불가)','','셀 현장 투입 전 공손/클리빙 공손/원손으로 인해 고효율 셀 잔여 시 단독 투입 진행','셀 현장 투입 전 공손/클리빙 공손/원손으로 인해 저효율 셀 잔여 시 고효율 셀 추가 요청'].join('\n'),opsChangePresets:['셀 Color 변경','셀 효율 변경','셀 Color 및 효율 변경','셀 Mixing 비율 변경','변경점 없음'],opsTransitionPresets:['셀 소진 후 오더 변경 ({현재오더} -> )','시 기준 오더 변경 ({현재오더} -> )'],opsNoticeHtml:'',inboundSap:[],inboundPivot:[],inboundSapSource:'',inboundPivotSource:'',inboundPalletSize:126000,inboundMix:'단독',inboundMmdd:'1208',inboundLocation:'입고 예정',inboundBlNo:'',inboundUsed:{},inboundRemarks:{},inboundCollapsed:{},mixConfig:{min:20,max:30,single:25,cellsPerModule:78,ratio:'all',priority:'deplete'},mixInputs:[],mixResults:null,bomHighlights:{}};
-      const normalize=loaded=>{const merged={...base,...loaded,opsHeaders:{...base.opsHeaders,...(loaded.opsHeaders||{})},opsChangePresets:Array.isArray(loaded.opsChangePresets)?loaded.opsChangePresets:base.opsChangePresets,opsTransitionPresets:Array.isArray(loaded.opsTransitionPresets)?loaded.opsTransitionPresets:base.opsTransitionPresets};if(!merged.inboundLocation||merged.inboundLocation==='LRN1')merged.inboundLocation='입고 예정';return merged;};
+      const base={orders:[],boms:[],cells:[],powers:[],history:[],opsOrders:[],opsMaterials:[],opsHeaders:{J1:'J1 작업 공지',J2:'J2 작업 공지',J3:'J3 작업 공지'},opsWriter:'모듈생산팀 임현수',opsNoticeDate:'',opsBomRef:'ZPPGTE0320(SAP)',opsHeaderNotice:['모듈 C, Z급 모두 라벨에 원산지 표기 必','국내향은 C급 모듈에 A급 라벨 부착','','Tongwei A/B/C Color 믹싱 불가 (A는 light blue / B 는 blue / C 는 Dark blue)','Aiko A+B Color 믹싱 가능 / B+C Color 믹싱 가능 (A+C 믹싱 불가)','JIETAI, JTPV HEP D/B/LB Color 믹싱 불가','내부셀 A1+A2 믹싱 가능 (A1/A2+UL 믹싱 불가)','','셀 현장 투입 전 공손/클리빙 공손/원손으로 인해 고효율 셀 잔여 시 단독 투입 진행','셀 현장 투입 전 공손/클리빙 공손/원손으로 인해 저효율 셀 잔여 시 고효율 셀 추가 요청'].join('\n'),opsChangePresets:['셀 Color 변경','셀 효율 변경','셀 Color 및 효율 변경','셀 Mixing 비율 변경','변경점 없음'],opsTransitionPresets:['셀 소진 후 오더 변경 ({현재오더} -> )','시 기준 오더 변경 ({현재오더} -> )'],opsRichNotice:'',opsNoticeHtml:'',opsMixPresets:['단독','1:1','2:1','3:1','4:1','5:1'],inboundSap:[],inboundPivot:[],inboundSapSource:'',inboundPivotSource:'',inboundPalletSize:126000,inboundMix:'단독',inboundMmdd:'1208',inboundLocation:'입고 예정',inboundBlNo:'',inboundUsed:{},inboundRemarks:{},inboundCollapsed:{},mixConfig:{min:20,max:30,single:25,cellsPerModule:78,ratio:'all',priority:'deplete'},mixInputs:[],mixResults:null,bomHighlights:{}};
+      const normalize=loaded=>{const merged={...base,...loaded,opsMixPresets:Array.isArray(loaded.opsMixPresets)?loaded.opsMixPresets:base.opsMixPresets,opsHeaders:{...base.opsHeaders,...(loaded.opsHeaders||{})},opsChangePresets:Array.isArray(loaded.opsChangePresets)?loaded.opsChangePresets:base.opsChangePresets,opsTransitionPresets:Array.isArray(loaded.opsTransitionPresets)?loaded.opsTransitionPresets:base.opsTransitionPresets};if(!merged.inboundLocation||merged.inboundLocation==='LRN1')merged.inboundLocation='입고 예정';return merged;};
       if(source)return normalize(source);
       if(source===null)return base;
       try { return normalize(JSON.parse(localStorage.getItem(APP_KEY)||'{}')); }
@@ -884,7 +884,7 @@
       const select=(id,label,values)=>`<select class="input" id="${id}"><option value="">${label} 전체</option>${values.map(v=>`<option>${escapeHtml(v)}</option>`).join('')}</select>`;
       const sortTh=(key,label)=>`<th scope="col" aria-sort="${historySort.key===key?(historySort.dir>0?'ascending':'descending'):'none'}"><button type="button" class="sort-btn" data-action="sort-history" data-sort="${key}">${label}${historySort.key===key?(historySort.dir>0?' ↑':' ↓'):''}</button></th>`;
       const trs=renderHistoryDateGroups(records, ({h,idx:i,writtenAt},dateKey)=>{const s=h.snapshot,o=s.order||{},open=expandedHistoryId===h.id;const displayTime=dateKey==='undated'?writtenAt:writtenAt.match(/\d{2}:\d{2}:\d{2}$/)?.[0]||'—';const query=[o.orderNo,o.workplace,o.materialCode,o.materialDesc,o.remark,s.author,s.dept,s.writeDate].join(' ').toLowerCase();return `<tr class="${open?'is-open':''}" data-id="${escapeHtml(h.id)}" data-search="${escapeHtml(query)}" data-workplace="${escapeHtml(o.workplace||'')}" data-model="${escapeHtml(o.materialCode||'')}" data-history-date="${dateKey}"><td><input type="checkbox" data-history-select="${escapeHtml(h.id)}" aria-label="작업지시서 선택"></td><td><strong class="history-order-number">${escapeHtml(o.orderNo||'')}</strong></td><td>${escapeHtml(o.workplace||'')}</td><td>${escapeHtml(workOrderSequence(o)??'—')}</td><td>${escapeHtml(o.materialCode||'')}</td><td class="history-remark" title="${escapeHtml(o.remark||'')}">${escapeHtml(o.remark||'—')}</td><td>${escapeHtml(o.bomNo||'')}</td><td title="${escapeHtml(writtenAt)}">${escapeHtml(displayTime)}</td><td><button class="button" data-action="toggle-history" data-index="${i}">${open?'닫기':'열기'}</button> <button class="button" data-action="delete-history" data-index="${i}">삭제</button></td></tr>${open?`<tr class="history-expand-row"><td colspan="9"><div class="wo-history-detail"><div class="wo-history-tools"><div class="section-note">저장 당시 기준정보 스냅샷</div><div class="toolbar-actions"><button class="button" data-action="refresh-history" data-index="${i}">최신 기준정보 반영</button><button class="button" data-action="print-history" data-index="${i}">인쇄 / PDF</button><button class="button" data-action="export-history" data-index="${i}">엑셀 내보내기</button><button class="button" data-action="copy-history-cells" data-index="${i}">셀 투입 계획 복사</button><button class="button" data-action="edit-history-meta" data-index="${i}">작성 정보 수정</button></div></div><div>${renderWorkOrderSheet(s)}</div><div class="form-grid" style="margin-top:12px" id="history-edit-${i}" hidden><label>소속<input class="input" data-hist-field="dept" value="${escapeHtml(s.dept||'')}"></label><label>작성자<input class="input" data-hist-field="author" value="${escapeHtml(s.author||'')}"></label><label>작성일<input class="input" type="date" data-hist-field="writeDate" value="${escapeHtml(s.writeDate||'')}"></label><label>출력 범위<select class="input" data-hist-field="powerId">${store.powers.map(p=>`<option value="${escapeHtml(p.id)}" ${String(s.power?.id)===String(p.id)?'selected':''}>${escapeHtml(`${p.modelCode} · ${p.modelName} · ${p.id}`)}</option>`).join('')}</select></label><button class="button button-primary" data-action="save-history-meta" data-index="${i}">수정 저장</button></div></div></td></tr>`:''}`;});
-      return `<div class="page-head"><div><h1 class="page-title">${titles.history}</h1><p class="page-description">저장된 작업지시서와 당시 기준정보 스냅샷을 확인합니다.</p></div><div class="history-head-tools"><span class="section-note" id="historyCount">${records.length}건</span></div></div><div class="history-filters">${select('historyWorkplace','작업장',workspaces)}${select('historyModel','모델 코드',models)}<select class="input" id="historyDate" aria-label="작성일"><option value="">날짜 전체</option>${[...dateOptions].map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select><input class="input search" id="historySearch" placeholder="오더·모델·비고·작성자 검색"><button class="button" type="button" id="historyReset">초기화</button></div><div class="section table-wrap"><table class="history-table"><colgroup><col class="history-col-check"><col class="history-col-order"><col class="history-col-line"><col class="history-col-seq"><col class="history-col-model"><col><col class="history-col-bom"><col class="history-col-time"><col class="history-col-actions"></colgroup><thead><tr><th scope="col"><input type="checkbox" id="historySelectAll" aria-label="전체 선택"></th>${sortTh('orderNo','생산 오더')}${sortTh('workplace','작업장')}${sortTh('seq','순번')}${sortTh('materialCode','모델 코드')}${sortTh('remark','비고')}${sortTh('bomNo','BOM')}${sortTh('writeDate','작성일시')}<th><button class="button history-bulk-del" id="historyBulkDelete" type="button" hidden data-action="delete-selected-history">선택 삭제</button></th></tr></thead><tbody id="historyRows">${trs}<tr id="historyEmpty" hidden><td colspan="9" class="empty-cell">${records.length ? '조건에 맞는 작업지시서가 없습니다.' : '저장된 작업지시서가 없습니다.'}</td></tr></tbody></table></div>`;
+      return `<div class="page-head"><div><h1 class="page-title">${titles.history}</h1><p class="page-description">저장된 작업지시서와 당시 기준정보 스냅샷을 확인합니다.</p></div><div class="history-head-tools"><span class="section-note" id="historyCount">${records.length}건</span><button class="button" type="button" data-action="clear-history" ${store.history.length?"":"disabled"}>목록 초기화</button></div></div><div class="history-filters">${select('historyWorkplace','작업장',workspaces)}${select('historyModel','모델 코드',models)}<select class="input" id="historyDate" aria-label="작성일"><option value="">날짜 전체</option>${[...dateOptions].map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select><input class="input search" id="historySearch" placeholder="오더·모델·비고·작성자 검색"><button class="button" type="button" id="historyReset">필터 초기화</button></div><div class="section table-wrap"><table class="history-table"><colgroup><col class="history-col-check"><col class="history-col-order"><col class="history-col-line"><col class="history-col-seq"><col class="history-col-model"><col><col class="history-col-bom"><col class="history-col-time"><col class="history-col-actions"></colgroup><thead><tr><th scope="col"><input type="checkbox" id="historySelectAll" aria-label="전체 선택"></th>${sortTh('orderNo','생산 오더')}${sortTh('workplace','작업장')}${sortTh('seq','순번')}${sortTh('materialCode','모델 코드')}${sortTh('remark','비고')}${sortTh('bomNo','BOM')}${sortTh('writeDate','작성일시')}<th><button class="button history-bulk-del" id="historyBulkDelete" type="button" hidden data-action="delete-selected-history">선택 삭제</button></th></tr></thead><tbody id="historyRows">${trs}<tr id="historyEmpty" hidden><td colspan="9" class="empty-cell">${records.length ? '조건에 맞는 작업지시서가 없습니다.' : '저장된 작업지시서가 없습니다.'}</td></tr></tbody></table></div>`;
     }
     function bindHistoryWorkspace() {
       const rememberFilters = () => {
@@ -988,6 +988,15 @@
       alert('작업지시서를 이력에 저장했습니다.');
     }
     function handleHistoryAction(action, button) {
+      if(action==='clear-history'){
+        const count=store.history.length;
+        if(!count || !confirm(`필터로 숨겨진 항목을 포함해 작업지시서 전체 ${count}건을 삭제할까요?\n등록 오더, 셀 투입 계획, BOM은 유지됩니다. 삭제 후에는 되돌릴 수 없습니다.`))return;
+        store.history=[];
+        expandedHistoryId='';
+        saveStore();
+        renderGeneric('history');
+        return;
+      }
       if(action==='sort-history'){const key=button.dataset.sort;historySort={key,dir:historySort.key===key?-historySort.dir:1};saveHistorySort();renderGeneric('history');return;}
       if(action==='delete-selected-history'){const ids=[...document.querySelectorAll('#historyRows tr[data-search]:not([hidden]) [data-history-select]:checked')].map(el=>el.dataset.historySelect);if(!ids.length)return alert('삭제할 작업지시서를 선택해 주세요.');if(!confirm(`선택한 ${ids.length}건의 작업지시서를 삭제할까요?`))return;const idSet=new Set(ids);store.history=store.history.filter(h=>!idSet.has(h.id));if(idSet.has(expandedHistoryId))expandedHistoryId='';saveStore();renderGeneric('history');return;}
       const i=Number(button.dataset.index), item=store.history[i];
@@ -1012,7 +1021,13 @@
       root.innerHTML=`<div class="page-head"><div><h1 class="page-title">${titles.production}</h1><p class="page-description">라인별 오더 검증, 자재 사양, 현장 공지문을 관리합니다.</p></div></div>${nav}${body}`;
       bindProductionTool();
     }
-    function opsGroup(line){return /^J0?([123])$/i.test(line)?`J${String(line).match(/[123]/)[0]}`:line;}
+function opsGroup(line) {
+  const val = String(line || "").trim().toUpperCase();
+  if (val === "J01" || val === "J1") return "J1";
+  if (val === "J02" || val === "J2") return "J2";
+  if (val === "J03" || val === "J3") return "J3";
+  return val;
+}
     function importMasterOrdersToVerification() {
       const byNumber = new Map();
       const previous = new Set(store.opsOrders);
@@ -1073,7 +1088,7 @@
         changes.push({ id: order.id, orderNo: String(order.orderNo ?? '').trim(), removed: order });
       }
       if (changes.length) {
-        store.opsOrders = next;
+        store.opsOrders = next; store.opsNoticeHtml='';store.opsRichNotice='';
         if (!next.some(order => order.id === opsEditingId)) opsEditingId = '';
         store.opsMasterImportUndo = changes;
         saveStore();
@@ -1135,16 +1150,38 @@
         && opsGroup(current.line) === opsGroup(order.line) && Number(current.seq) === Number(order.seq)
       ));
       skipped += removedOrders.length - reinsert.length;
-      store.opsOrders = [...remaining, ...reinsert];
+      store.opsOrders = [...remaining, ...reinsert]; store.opsNoticeHtml='';store.opsRichNotice='';
       if (!store.opsOrders.some(order => order.id === opsEditingId)) opsEditingId = '';
       delete store.opsMasterImportUndo;
       saveStore();
       renderProductionTool();
+      if(changes[0]?.resetList)return alert(`등록 오더 ${reinsert.length}건을 복원했습니다.${skipped ? " 중복 항목 "+skipped+"건은 건너뛰었습니다." : ""}`);
       alert(`마지막 가져오기를 되돌렸습니다. 추가 취소 ${remove.size}건 · 갱신 복원 ${restored}건 · 제외 복원 ${reinsert.length}건`
         + (skipped ? `\n가져오기 이후 변경된 항목 ${skipped}건은 해당 변경을 유지했습니다.` : ''));
     }
     function opsBaseSpec(mat){return mat?[mat.prodSize,mat.cellSize,mat.bbSpec,mat.vendor,mat.cellType1,mat.cellType2,mat.prodInfo].map(x=>String(x||'').trim()).filter(Boolean).join(' '):'';}
-    function opsOrderSpecLine(order){const material=store.opsMaterials.find(m=>m.code===order.materialCode&&(!order.bom||String(m.bom||'').trim()===String(order.bom).trim()))||store.opsMaterials.find(m=>m.code===order.materialCode);return [material?.vendor,material?.cellType1,order.color&&`${order.color} color`,order.efficiency,order.mixing].map(x=>String(x||'').trim()).filter(Boolean).join(' ');}
+function opsOrderSpecLine(data) {
+  const eff = (data.efficiency || "").trim();
+  const mix = (data.mixing || "").trim();
+  const col = (data.color || "").trim();
+
+  if (!eff && !mix && !col) {
+    return "";
+  }
+
+  const mat = findOpsMaterial(data.materialCode, data.bom);
+  const vendor = (mat?.vendor || "").trim();
+  const cellType1 = (mat?.cellType1 || "").trim();
+
+  const parts = [];
+  if (vendor) parts.push(vendor);
+  if (cellType1 && cellType1.toLowerCase() !== "full cell") parts.push(cellType1);
+  if (col) parts.push(`${col} color`);
+  if (eff) parts.push(eff);
+  if (mix) parts.push(mix);
+  return parts.join(" ");
+}
+
     function findOpsMaterial(code,bom){return store.opsMaterials.find(m=>m.code===code&&(!bom||m.bom===bom))||store.opsMaterials.find(m=>m.code===code)||null;}
     function buildOpsRemark(order) {
       const normalize = value => String(value ?? '').trim().replace(/\s+/g, ' ');
@@ -1170,70 +1207,252 @@
       }
       return text || '-';
     }
-    function opsCellComparisons(previous, current) {
-      const before = getOpsNoticeParts(previous).cellDetails;
-      const after = getOpsNoticeParts(current).cellDetails;
-      const fields = [
-        ['color', '셀 Color 변경', value => value.toUpperCase()],
-        ['efficiency', '셀 효율 변경', value => value.replace(/[\s%]/g, '')],
-        ['mixing', '셀 Mixing 비율 변경', value => value]
-      ];
-      return fields.map(([field, label, normalize]) => {
-        const oldValue = normalize(before[field]);
-        const newValue = normalize(after[field]);
-        return { label, comparable: Boolean(oldValue && newValue), changed: oldValue !== newValue };
-      });
-    }
-    function opsChangeReasons(previous, current, cellComparisons = opsCellComparisons(previous, current)) {
-      const text = value => String(value ?? '').trim();
-      const code = value => text(value).toUpperCase();
-      const reasons = [];
-      if (code(previous.materialCode) !== code(current.materialCode)) reasons.push('모델코드 변경');
-      if (text(previous.bom) !== text(current.bom)) reasons.push('BOM 번호 변경');
-      for (const { label, comparable, changed } of cellComparisons) {
-        if (comparable && changed) reasons.push(label);
+function getBomValidationIssue(materialCode, bomValue) {
+  const code = String(materialCode || "").trim();
+  const bom = String(bomValue || "").trim();
+  if (!code) return "";
+
+  const matched = store.opsMaterials.filter((m) => m.code === code);
+  if (!matched.length) {
+    return `[기준정보 미등록] 자재코드(${code})가 기준정보에 등록되어 있지 않습니다.`;
+  }
+
+  const registeredBoms = [...new Set(matched.map((m) => (m.bom || "").trim()).filter(Boolean))];
+  if (!registeredBoms.length) return "";
+
+  if (!bom) {
+    return `[BOM 누락] 자재(${code}) 기준정보 BOM(${registeredBoms.join(", ")}) 대비 BOM이 비어 있습니다.`;
+  }
+  if (!registeredBoms.includes(bom)) {
+    return `[BOM 불일치] 자재(${code}) 기준정보 BOM(${registeredBoms.join(", ")})과 입력 BOM(${bom})이 다릅니다.`;
+  }
+  return "";
+}
+
+/* 전체 오더 간 중복 및 오탈자 검증 엔진 */
+function opsIssues(orders=store.opsOrders) {
+  const map = Object.create(null);
+  const orderNoCounts = Object.create(null);
+  orders.forEach((o) => {
+    const no = String(o.orderNo || "").trim();
+    if (no) orderNoCounts[no] = (orderNoCounts[no] || 0) + 1;
+  });
+
+  ["J1", "J2", "J3"].forEach((lineKey) => {
+    const lineOrders = orders
+      .filter((o) => opsGroup(o.line) === lineKey)
+      .sort((a, b) => a.seq - b.seq);
+
+    const seqCounts = {};
+    lineOrders.forEach((o) => {
+      seqCounts[o.seq] = (seqCounts[o.seq] || 0) + 1;
+    });
+
+    lineOrders.forEach((ord, idx) => {
+      const issues = [];
+      const prevOrd = idx > 0 ? lineOrders[idx - 1] : null;
+      const nextOrd = idx < lineOrders.length - 1 ? lineOrders[idx + 1] : null;
+      const orderNo = String(ord.orderNo || "").trim();
+
+      if (!/^\d{8,12}$/.test(orderNo)) {
+        issues.push(`[형식 오탈자] 생산오더 번호(${orderNo || "공백"})가 8~12자리 숫자 형식이 아닙니다.`);
       }
-      return reasons;
-    }
-    function missingOpsChangeReasons(reasons, note) {
-      if (!note || note === '없음' || note === '변경점 없음') return reasons;
-      return reasons.filter(reason => {
-        if (reason === '모델코드 변경') return !/모델\s*코드\s*변경/.test(note);
-        if (reason === 'BOM 번호 변경') return !/\bBOM\s*(?:번호|코드)?\s*변경/i.test(note);
-        return false;
-      });
-    }
-    function opsIssues(){
-      const result={},counts={};store.opsOrders.forEach(o=>{const no=String(o.orderNo||'').trim();if(no)counts[no]=(counts[no]||0)+1;});
-      ['J1','J2','J3'].forEach(line=>{const group=store.opsOrders.filter(o=>opsGroup(o.line)===line).sort((a,b)=>Number(a.seq)-Number(b.seq));const seqCounts={};group.forEach(o=>seqCounts[o.seq]=(seqCounts[o.seq]||0)+1);
-        group.forEach((o,i)=>{const issues=[],prev=group[i-1],next=group[i+1],no=String(o.orderNo||'').trim();if(!/^\d{8,12}$/.test(no))issues.push(`생산오더 번호(${no||'공백'})가 8~12자리 숫자 형식이 아닙니다.`);if(no&&counts[no]>1)issues.push(`동일한 생산오더 번호(${no})가 ${counts[no]}건 등록되어 있습니다.`);if(seqCounts[o.seq]>1)issues.push(`${line} 라인에 #${o.seq} 순번이 중복 등록되었습니다.`);if(Number(o.seq)!==i+1)issues.push(`${line} 라인의 예상 순번은 #${i+1}이나 #${o.seq}로 입력되었습니다.`);
-          const candidates=store.opsMaterials.filter(m=>m.code===o.materialCode),boms=[...new Set(candidates.map(m=>String(m.bom||'').trim()).filter(Boolean))];if(o.materialCode&&!candidates.length)issues.push(`자재코드(${o.materialCode})가 기준정보에 등록되어 있지 않습니다.`);else if(boms.length&&(!o.bom||!boms.includes(o.bom)))issues.push(`자재(${o.materialCode}) 기준정보 BOM(${boms.join(', ')})과 입력 BOM(${o.bom||'공백'})이 다릅니다.`);
-          const eff=String(o.efficiency||'').trim();if(eff){if(!eff.includes('%'))issues.push(`셀 효율(${eff})에 '%' 기호가 누락되었습니다.`);const nums=eff.match(/\d+(?:\.\d+)?/g)||[];if(nums.some(n=>Number(n)<15||Number(n)>35))issues.push(`셀 효율(${eff}) 수치가 정상 범위(15~35%)를 벗어났습니다.`);}
-          const color=String(o.color||'').trim();if(/[a-z]/.test(color))issues.push(`컬러/Grade(${color})에 소문자가 포함되어 있습니다.`);
-          if (prev) {
-            const missing = missingOpsChangeReasons(opsChangeReasons(prev, o), String(o.changePoint || '').trim());
-            if (missing.length) issues.push(`직전 오더(#${prev.seq})와 비교해 누락된 변경점은 ${missing.join(' / ')}입니다.`);
+      if (orderNo && orderNoCounts[orderNo] > 1) {
+        issues.push(`[중복값] 동일한 생산오더 번호(${orderNo})가 ${orderNoCounts[orderNo]}건 등록되어 있습니다.`);
+      }
+      if (seqCounts[ord.seq] > 1) {
+        issues.push(`[순번 중복] ${lineKey} 라인에 #${ord.seq} 순번이 중복 등록되었습니다.`);
+      }
+      if (ord.seq !== idx + 1) {
+        issues.push(`[순번 누락] ${lineKey} 라인의 예상 순번은 #${idx + 1}이나 #${ord.seq}로 입력되었습니다.`);
+      }
+
+      const bomIssue = getBomValidationIssue(ord.materialCode, ord.bom);
+      if (bomIssue) {
+        issues.push(bomIssue);
+      }
+
+      const eff = (ord.efficiency || "").trim();
+      if (eff) {
+        if (!eff.includes("%")) {
+          issues.push(`[표기 오탈자] 셀 효율(${eff})에 '%' 기호가 누락되었습니다.`);
+        }
+        const nums = eff.match(/\d+(\.\d+)?/g) || [];
+        if (nums.some((n) => Number(n) < 15 || Number(n) > 35)) {
+          issues.push(`[수치 오탈자] 셀 효율(${eff}) 수치가 정상 범위(15~35%)를 벗어났습니다.`);
+        }
+      }
+
+      const col = (ord.color || "").trim();
+      if (col && /[a-z]/.test(col)) {
+        issues.push(`[표기 오탈자] 컬러/Grade(${col})에 소문자가 포함되어 있습니다. 대문자 표기를 권장합니다.`);
+      }
+
+      if (prevOrd) {
+        const expectedChange=opsChangeText(prevOrd,ord);
+        if(expectedChange==='변경점 없음 확인 필요'){
+          issues.push('[변경점 없음 확인 필요] 직전 오더(#'+prevOrd.seq+')와 사양은 같습니다. 두 오더의 요약 제목과 추가 비고를 확인하고 변경 사항이 있으면 변경점에 입력해 주세요.');
+        }else if (expectedChange!==String(ord.changePoint||'').trim() && !(expectedChange==='변경점 없음' && !opsNoticeKey(ord.changePoint))) {
+          issues.push('직전 오더(#'+prevOrd.seq+')와 비교한 변경점: '+expectedChange);
+        }
+      }
+
+      if (nextOrd) {
+        const curNo = String(ord.orderNo || "").trim();
+        const nxtNo = String(nextOrd.orderNo || "").trim();
+        const tr = (ord.transitionText || "").trim();
+        if (!tr) {
+          issues.push(`[전환 안내 누락] 다음 오더(#${nextOrd.seq} ${nxtNo}) 전환 안내가 비어 있습니다.`);
+        } else {
+          const m = tr.match(/(\d{8,12})\s*->\s*(\d{8,12})?/);
+          if (m && (m[1] !== curNo || (m[2] && m[2] !== nxtNo) || !m[2])) {
+            issues.push(`[전환 오탈자] 전환 안내(${m[0]})가 (${curNo} -> ${nxtNo})와 일치하지 않습니다.`);
           }
-          if(next){const tr=String(o.transitionText||'').trim(),m=tr.match(/(\d{8,12})\s*->\s*(\d{8,12})?/);if(!tr)issues.push(`다음 오더(#${next.seq} ${next.orderNo}) 전환 안내가 비어 있습니다.`);else if(m&&(m[1]!==no||(m[2]&&m[2]!==String(next.orderNo||'').trim())||!m[2]))issues.push(`전환 안내(${m[0]})가 (${no} -> ${next.orderNo})와 일치하지 않습니다.`);}
-          result[o.id]=issues;
-        });
-      });return result;
-    }
+        }
+      }
+
+      map[ord.id] = issues;
+    });
+  });
+
+  
+  return map;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     function getOpsFormData(){return {id:opsEditingId||`ops_${Date.now()}`,seq:Number(document.getElementById('opsSeq').value)||1,orderNo:document.getElementById('opsOrderNo').value.trim(),line:document.getElementById('opsLine').value,materialCode:document.getElementById('opsMaterialCode').value.trim().toUpperCase(),bom:document.getElementById('opsBom').value.trim(),efficiency:document.getElementById('opsEff').value.trim(),mixing:document.getElementById('opsMix').value.trim(),color:document.getElementById('opsColor').value.trim(),status:document.getElementById('opsStatus').value,summaryTitle:document.getElementById('opsSummary').value.trim(),changePoint:document.getElementById('opsChange').value.trim(),transitionText:document.getElementById('opsTransition').value.trim(),extras:document.getElementById('opsExtras').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)};}
-    function opsLivePreview(){const d=getOpsFormData();const temp=[...store.opsOrders.filter(o=>o.id!==opsEditingId),d];const old=store.opsOrders;store.opsOrders=temp;const issues=opsIssues()[d.id]||[];const line=temp.filter(o=>opsGroup(o.line)===opsGroup(d.line)).sort((a,b)=>Number(a.seq)-Number(b.seq)),idx=line.findIndex(o=>o.id===d.id),prev=line[idx-1];if(prev&&prev.materialCode===d.materialCode&&(prev.bom||'')===d.bom&&(prev.efficiency||'')===d.efficiency&&(prev.mixing||'')===d.mixing&&(prev.color||'')===d.color&&(prev.summaryTitle||'')===d.summaryTitle)issues.push(`직전 오더(#${prev.seq} ${prev.orderNo})와 사양 및 조건이 완전히 동일합니다.`);store.opsOrders=old;const target=document.getElementById('opsLiveIssues');if(target)target.textContent=issues.length?issues.map(x=>`• ${x}`).join('\n'):'현재 입력에서 확인된 항목이 없습니다.';}
+    function opsLivePreview(){const d=getOpsFormData();const temp=[...store.opsOrders.filter(o=>o.id!==opsEditingId),d];const issues=d.orderNo||d.materialCode?opsIssues(temp)[d.id]||[]:[];const line=temp.filter(o=>opsGroup(o.line)===opsGroup(d.line)).sort((a,b)=>Number(a.seq)-Number(b.seq)),idx=line.findIndex(o=>o.id===d.id),prev=line[idx-1];if(prev&&opsChangeText(prev,d)==='변경점 없음')issues.push('직전 오더(#'+prev.seq+')와 사양 및 조건이 동일합니다.');document.getElementById('opsRemarkPreview').textContent=buildOpsRemark(d)||'-';
+const select=document.getElementById('opsNext');
+select.replaceChildren(new Option('다음 오더 선택',''));
+line.slice(idx+1).forEach(o=>select.add(new Option('#'+o.seq+' '+o.orderNo,o.orderNo)));const target=document.getElementById('opsLiveIssues');if(target)target.textContent=issues.length?issues.map(x=>`• ${x}`).join('\n'):'현재 입력에서 확인된 항목이 없습니다.';}
+
+    function opsEditValues(order){
+      const o={...order,extras:[]};
+      const base=opsNoticeKey(opsBaseSpec(findOpsMaterial(o.materialCode,o.bom)));
+      const notes=order.extras||[];
+      function extract(value){
+        const text=opsNoticeKey(value);
+        const hasBase=base && (text===base||text.startsWith(base+' ')||text.startsWith(base+'_'));
+        let tail=hasBase?text.slice(base.length).replace(/^[ _]+/,''):text;
+        if(!hasBase && !/^\d+(?:\.\d+)?%/.test(tail)){
+          const spec=text.match(/^(.+?)[ _]+(\d+(?:\.\d+)?%.*)$/);
+          if(!spec || !/(?:\d+HC\b|\d+BB\b|내부셀|외부셀)/i.test(spec[1]))return value;
+          o.extras.push(spec[1]);
+          tail=spec[2];
+        }
+        const parts=tail.split(/\s+\/\s+/,2);
+        const tokens=parts[0].split(/\s+/);
+        const rest=[];
+        for(const token of tokens){
+          let key='';
+          if(/^\d+(?:\.\d+)?%(?:\+\d+(?:\.\d+)?%)*$/.test(token))key='efficiency';
+          else if(/^(단독|믹싱|\d+:\d+)$/.test(token))key='mixing';
+          else if(/^[A-Z]\d*(?:\/[A-Z]\d*)*$/.test(token))key='color';
+          if(key)o[key] ||= token;
+          else if(token)rest.push(token);
+        }
+        const title=tail.slice(parts[0].length).replace(/^\s*\/\s*/,'');
+        if(title && !o.summaryTitle)o.summaryTitle=title;
+        else if(title && title!==o.summaryTitle)rest.push(title);
+        return rest.join(' ');
+      }
+      for(const note of notes){
+        const extra=extract(note);
+        if(extra && extra!==o.summaryTitle)o.extras.push(extra);
+      }
+      if(!notes.length && o.mesRemark && !o.efficiency && /%/.test(o.mesRemark)){
+        const extra=extract(o.mesRemark);
+        if(extra && extra!==o.summaryTitle && extra!==o.mesRemark)o.extras.push(extra);
+      }
+      return o;
+    }
+    function opsDifferences(prev,order){
+      if(!prev)return [];
+      const a=opsEditValues(prev),b=opsEditValues(order);
+      const fields={materialCode:'자재 변경',bom:'BOM 변경',color:'셀 Color 변경',efficiency:'셀 효율 변경',mixing:'셀 Mixing 비율 변경'};
+      const norm=(o,k)=>opsNoticeKey(o[k]).toUpperCase().replace(k==='efficiency'?/[%\s]/g:/\s+/g,'');
+      return Object.keys(fields).filter(k=>norm(a,k)!==norm(b,k)).map(k=>fields[k]);
+    }
+    function opsChangeText(prev,o){
+      const saved=String(o.changePoint||'').trim();
+      // 기존 데이터에는 자동 생성 여부가 없어 표준 문구만 재계산한다.
+      const standard=/^(?:자재 변경|BOM 변경|셀 (?:Color|효율|Color 및 효율|Mixing 비율) 변경|(?:변경점\s*)?없음(?: 확인 필요)?)$/i;
+      const manual=saved.split(/\s+\/\s+/).filter(part=>part && !standard.test(opsNoticeKey(part)));
+      if(!prev)return manual.join(' / ');
+      const changes=opsDifferences(prev,o);
+      if(changes.length || manual.length)return [...changes,...manual].join(' / ');
+      const before=opsEditValues(prev),after=opsEditValues(o);
+      const notes=row=>row.extras.map(opsNoticeKey).filter(Boolean).join('\n');
+      if(opsNoticeKey(before.summaryTitle)||opsNoticeKey(after.summaryTitle)||notes(before)!==notes(after)){
+        return '변경점 없음 확인 필요';
+      }
+      return '변경점 없음';
+    }
     function renderOpsOrders(){
       const issues=opsIssues(),filter=opsLineFilter;
       const shown=store.opsOrders.filter(o=>filter==='ALL'||opsGroup(o.line)===filter).sort((a,b)=>opsGroup(a.line).localeCompare(opsGroup(b.line))||Number(a.seq)-Number(b.seq));
-      const rows=shown.map(o=>{const warnings=issues[o.id]||[];const validation=warnings.length?`<button type="button" class="button" data-action="show-ops-issues" data-id="${escapeHtml(o.id)}">확인 필요 (${warnings.length})</button>`:'정상';return `<tr><td>${escapeHtml(opsGroup(o.line))}</td><td>${escapeHtml(o.seq)}</td><td>${escapeHtml(o.status||'생성 오더')}</td><td><strong>${escapeHtml(o.orderNo)}</strong></td><td>${validation}</td><td>${escapeHtml(o.materialCode)}</td><td>${escapeHtml(o.bom)}</td><td style="white-space:normal;min-width:240px">${escapeHtml(buildOpsRemark(o))}</td><td><button class="button" data-action="edit-ops-order" data-id="${escapeHtml(o.id)}">수정</button> <button class="button" data-action="delete-ops-order" data-id="${escapeHtml(o.id)}">삭제</button></td></tr>`;}).join('');
+      const rows=shown.map(o=>{const warnings=issues[o.id]||[];const validation=warnings.length?`<button type="button" class="button" data-action="show-ops-issues" data-id="${escapeHtml(o.id)}">${warnings.some(w=>w.startsWith('[변경점 없음 확인 필요]'))?'변경점 없음 확인 필요':'확인 필요'} (${warnings.length})</button>`:'정상';return `<tr><td>${escapeHtml(opsGroup(o.line))}</td><td>${escapeHtml(o.seq)}</td><td>${escapeHtml(o.status||'생성 오더')}</td><td><strong>${escapeHtml(o.orderNo)}</strong></td><td>${validation}</td><td>${escapeHtml(o.materialCode)}</td><td>${escapeHtml(o.bom)}</td><td style="white-space:normal;min-width:240px">${escapeHtml(buildOpsRemark(o))}</td><td><button class="button" data-action="edit-ops-order" data-id="${escapeHtml(o.id)}">수정</button> <button class="button" data-action="delete-ops-order" data-id="${escapeHtml(o.id)}">삭제</button></td></tr>`;}).join('');
       const materialOptions=store.opsMaterials.map(m=>`<option value="${escapeHtml(m.code)}">${escapeHtml(`${m.code}${m.bom?` · BOM ${m.bom}`:''}`)}</option>`).join('');
-      const current=store.opsOrders.find(o=>o.id===opsEditingId);
-      const seq=current?.seq||store.opsOrders.filter(o=>opsGroup(o.line)===opsGroup(current?.line||'J3')).length+1;
+      const selected=store.opsOrders.find(o=>o.id===opsEditingId);
+      const current=selected && opsEditValues(selected);
+      if(current){
+        const group=store.opsOrders.filter(o=>opsGroup(o.line)===opsGroup(current.line)).sort((a,b)=>a.seq-b.seq);
+        current.changePoint=opsChangeText(group[group.indexOf(selected)-1],current);
+      }
+      const seq=current?.seq||store.opsOrders.filter(o=>opsGroup(o.line)===opsGroup(current?.line||(filter==='ALL'?'J3':filter))).length+1;
       const lineCounts=['J1','J2','J3'].map(l=>`${l} ${store.opsOrders.filter(o=>opsGroup(o.line)===l).length}`).join(' · ');
-      if(store.opsNoticeHtml){const normalizedNotice=normalizeStoredOpsNotice(store.opsNoticeHtml);if(normalizedNotice!==store.opsNoticeHtml){store.opsNoticeHtml=normalizedNotice;saveStore();}}
+
       const notice=store.opsNoticeHtml||buildOpsNotice();
-      const noticeEditorHtml=formatOpsNoticeEditorHtml(notice);
-      const mixOptions=['단독','1:1','2:1','3:1','4:1','5:1'];
-      return `<div class="ops-kpis"><div class="ops-kpi"><span>등록 오더</span><strong>${store.opsOrders.length}건</strong></div><div class="ops-kpi"><span>등록 자재코드</span><strong>${store.opsMaterials.length}종</strong></div><div class="ops-kpi"><span>검증 확인 항목</span><strong>${Object.values(issues).flat().length}건</strong></div></div><section class="panel data-entry ops-order-entry"><div class="section-head"><h2 class="section-title">${opsEditingId?'오더 수정':'신규 오더 등록'}</h2><span class="section-note">${lineCounts}</span></div><div class="ops-form ops-order-form"><label>순서<input class="input" id="opsSeq" type="number" min="1" value="${escapeHtml(seq)}"></label><label>SAP 생산오더 번호<input class="input" id="opsOrderNo" maxlength="12" value="${escapeHtml(current?.orderNo||'')}" placeholder="예: 5100078754"></label><label>작업장 / 라인<select class="input" id="opsLine">${['J1','J2','J3'].map(l=>`<option ${opsGroup(current?.line||'J3')===l?'selected':''}>${l}</option>`).join('')}</select></label><label>자재코드<input class="input" id="opsMaterialCode" list="opsMaterialList" value="${escapeHtml(current?.materialCode||'')}" placeholder="자재코드"><datalist id="opsMaterialList">${materialOptions}</datalist></label><label>BOM Code<input class="input" id="opsBom" value="${escapeHtml(current?.bom||'')}" placeholder="BOM Code"></label><label>셀 효율 (%)<input class="input" id="opsEff" value="${escapeHtml(current?.efficiency||'')}" placeholder="예: 25.8% 또는 23.4%+23.2%"></label><label>믹싱 비율<select class="input" id="opsMix"><option value="">없음</option>${mixOptions.map(x=>`<option value="${x}" ${current?.mixing===x?'selected':''}>${x}</option>`).join('')}</select></label><label>컬러 / Grade<input class="input" id="opsColor" value="${escapeHtml(current?.color||'')}" placeholder="예: B, L, D"></label><label>진행 구분<select class="input" id="opsStatus"><option ${current?.status!=='현재 오더'?'selected':''}>생성 오더</option><option ${current?.status==='현재 오더'?'selected':''}>현재 오더</option></select></label><label>오더 요약 제목<input class="input" id="opsSummary" value="${escapeHtml(current?.summaryTitle||'')}" placeholder="선택"></label><label>변경점<input class="input" id="opsChange" value="${escapeHtml(current?.changePoint||'')}" placeholder="선택"></label><label>변경점 문구 선택<select class="input" id="opsChangePreset"><option value="">문구 선택</option>${(store.opsChangePresets||[]).map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('')}</select></label><label>다음 오더 전환 안내<input class="input" id="opsTransition" value="${escapeHtml(current?.transitionText||'')}" placeholder="예: 5100000001 -> 5100000002"></label><label>전환 템플릿 선택<select class="input" id="opsTransitionPreset"><option value="">템플릿 선택</option>${(store.opsTransitionPresets||[]).map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('')}</select></label><label class="wide">비고 (한 줄에 하나씩)<textarea class="textarea" id="opsExtras" rows="2">${escapeHtml((current?.extras||[]).join('\n'))}</textarea></label></div><div class="form-actions"><button class="button" data-action="clear-ops-form">비우기</button><button class="button button-primary" data-action="save-ops-order">${opsEditingId?'수정 저장':'오더 등록'}</button></div><div class="ops-input-issues" id="opsLiveIssues">입력 내용을 검토합니다.</div></section><section class="panel section"><div class="section-head"><h2 class="section-title">라인 공지</h2><div class="page-actions"><span class="section-note" id="opsNoticeSaveState">편집 가능 · 자동 저장</span><button class="button" data-action="copy-ops-notice">전체 공지 복사</button></div></div><div class="textarea notice-editor" id="opsNoticeEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="라인 공지 편집" spellcheck="false">${noticeEditorHtml}</div></section><div class="section"><div class="section-head"><h2 class="section-title">등록 오더</h2><div class="page-actions"><div class="ops-line-filter">${['ALL','J1','J2','J3'].map(l=>`<button class="line-chip ${filter===l?'active':''}" data-line-filter="${l}">${l==='ALL'?'전체':l}</button>`).join('')}</div><button class="button" data-action="import-master-orders-to-ops" title="기준정보 → 오더 등록에서 가져오기">데이터 가져오기</button><button class="button" data-action="undo-master-orders-import" title="마지막 데이터 가져오기 되돌리기" ${store.opsMasterImportUndo?.length ? '' : 'disabled'}>되돌리기</button><button class="button" data-action="choose-ops-file">엑셀 가져오기</button><button class="button" data-action="fix-ops">검증 항목 자동 수정</button><button class="button" data-action="copy-ops-notice">공지 복사</button></div></div><div class="table-wrap"><table><thead><tr><th>라인</th><th>순서</th><th>구분</th><th>오더번호</th><th>검증상태</th><th>자재코드</th><th>BOM</th><th>MES 비고</th><th>관리</th></tr></thead><tbody>${rows||'<tr><td colspan="9" class="empty-cell">등록된 생산 오더가 없습니다.</td></tr>'}</tbody></table></div></div>`;
+const noticeEditorHtml=store.opsNoticeHtml&&store.opsRichNotice?cleanOpsHtml(store.opsRichNotice):formatOpsNoticeEditorHtml(notice);
+const mixOptions=[...new Set([...store.opsMixPresets,current?.mixing].filter(Boolean))];
+      return `<div class="ops-kpis"><div class="ops-kpi"><span>등록 오더</span><strong>${store.opsOrders.length}건</strong></div><div class="ops-kpi"><span>등록 자재코드</span><strong>${store.opsMaterials.length}종</strong></div><div class="ops-kpi"><span>검증 확인 항목</span><strong>${Object.values(issues).flat().length}건</strong></div></div><section class="panel data-entry ops-order-entry"><div class="section-head"><h2 class="section-title">${opsEditingId?'오더 수정':'신규 오더 등록'}</h2><span class="section-note">${lineCounts}</span></div><div class="ops-form ops-order-form"><label>순서<input class="input" id="opsSeq" type="number" min="1" value="${escapeHtml(seq)}"></label><label>SAP 생산오더 번호<input class="input" id="opsOrderNo" maxlength="12" value="${escapeHtml(current?.orderNo||'')}" placeholder="예: 5100078754"></label><label>작업장 / 라인<select class="input" id="opsLine">${['J1','J2','J3','J01','J02','J03'].map(l=>`<option ${(current?.line||(filter==='ALL'?'J3':filter))===l?'selected':''}>${l}</option>`).join('')}</select></label><label>자재코드<input class="input" id="opsMaterialCode" list="opsMaterialList" value="${escapeHtml(current?.materialCode||'')}" placeholder="자재코드"><datalist id="opsMaterialList">${materialOptions}</datalist></label><label>BOM Code<input class="input" id="opsBom" value="${escapeHtml(current?.bom||'')}" placeholder="BOM Code"></label><label>셀 효율 (%)<input class="input" id="opsEff" value="${escapeHtml(current?.efficiency||'')}" placeholder="예: 25.8% 또는 23.4%+23.2%"></label><label>믹싱 비율<select class="input" id="opsMix"><option value="">없음</option>${mixOptions.map(x=>`<option value="${escapeHtml(x)}" ${current?.mixing===x?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></label><label>컬러 / Grade<input class="input" id="opsColor" value="${escapeHtml(current?.color||'')}" placeholder="예: B, L, D"></label><label>진행 구분<select class="input" id="opsStatus"><option ${current?.status!=='현재 오더'?'selected':''}>생성 오더</option><option ${current?.status==='현재 오더'?'selected':''}>현재 오더</option></select></label><label>오더 요약 제목<input class="input" id="opsSummary" value="${escapeHtml(current?.summaryTitle||'')}" placeholder="선택"></label><label>변경점<input class="input" id="opsChange" value="${escapeHtml(current?.changePoint||'')}" placeholder="선택"></label><label>변경점 문구 선택<select class="input" id="opsChangePreset"><option value="">문구 선택</option>${(store.opsChangePresets||[]).map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('')}</select></label><label>다음 오더 전환 안내<input class="input" id="opsTransition" value="${escapeHtml(current?.transitionText||'')}" placeholder="예: 5100000001 -> 5100000002"></label><label>전환 템플릿 선택<select class="input" id="opsTransitionPreset"><option value="">템플릿 선택</option>${(store.opsTransitionPresets||[]).map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('')}</select></label><label>전환 대상<select class="input" id="opsNext"></select></label><div class="wide" style="grid-column:1/-1"><label class="field-label" for="opsExtras">비고 (한 줄에 하나씩)</label><textarea class="textarea" id="opsExtras" rows="4" placeholder="추가 비고">${escapeHtml((current?.extras||[]).join('\n'))}</textarea></div></div><div class="form-actions"><button class="button" id="opsCopyRemark">MES 비고 복사</button><button class="button" data-action="clear-ops-form">비우기</button><button class="button button-primary" data-action="save-ops-order">${opsEditingId?'수정 저장':'오더 등록'}</button></div><div class="section-note" style="overflow-wrap:anywhere" id="opsRemarkPreview"></div><div class="ops-input-issues" id="opsLiveIssues">입력 내용을 검토합니다.</div></section><section class="panel section"><div class="section-head"><h2 class="section-title">라인 공지</h2><div class="page-actions"><span class="section-note" id="opsNoticeSaveState">편집 가능 · 자동 저장</span><button class="button" data-action="copy-ops-notice">전체 공지 복사</button></div></div>${opsToolbar()}<div class="textarea notice-editor" id="opsNoticeEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="라인 공지 편집" spellcheck="false">${noticeEditorHtml}</div></section><div class="section"><div class="section-head"><h2 class="section-title">등록 오더</h2><div class="page-actions"><div class="ops-line-filter">${['ALL','J1','J2','J3'].map(l=>`<button class="line-chip ${filter===l?'active':''}" data-line-filter="${l}">${l==='ALL'?'전체':l}</button>`).join('')}</div><button class="button" data-action="import-master-orders-to-ops" title="기준정보 → 오더 등록에서 가져오기">데이터 가져오기</button><button class="button" data-action="undo-master-orders-import" title="${store.opsMasterImportUndo?.[0]?.resetList ? '목록 초기화 되돌리기' : '마지막 데이터 가져오기 되돌리기'}" ${store.opsMasterImportUndo?.length ? '' : 'disabled'}>되돌리기</button><button type="button" class="button" data-action="reset-ops-orders" ${store.opsOrders.length?"":"disabled"}>목록 초기화</button><button class="button" data-action="choose-ops-file">엑셀 가져오기</button><button class="button" data-action="fix-ops">검증 항목 자동 수정</button><button class="button" data-action="copy-ops-notice">공지 복사</button></div></div><div class="table-wrap"><table><thead><tr><th>라인</th><th>순서</th><th>구분</th><th>오더번호</th><th>검증상태</th><th>자재코드</th><th>BOM</th><th>MES 비고</th><th>관리</th></tr></thead><tbody>${rows||'<tr><td colspan="9" class="empty-cell">등록된 생산 오더가 없습니다.</td></tr>'}</tbody></table></div></div>`;
     }
     function opsNoticeKey(value) {
       return String(value ?? '').trim().replace(/\s+/g, ' ');
@@ -1288,88 +1507,120 @@
       const note = String(changePoint ?? '').trim();
       return note ? `변경점 - ${note}` : '변경점 -';
     }
-    function normalizeStoredOpsNotice(text) {
-      const orders = new Map(store.opsOrders.map(order => [String(order.orderNo), order]));
-      const headers = new Set(Object.values(store.opsHeaders || {}).map(opsNoticeKey));
-      let parts, seen, changeAt, hasChangeLine, currentOrder;
-      const output = [];
-      const finishOrder = () => {
-        if (parts && !currentOrder && !hasChangeLine) output.splice(changeAt, 0, '    : 변경점 -');
-        parts = null;
-      };
-      for (const line of String(text || '').split(/\r?\n/)) {
-        const heading = line.match(/^(\s*\d+\.\s+.+?\(([^()]+)\))(.*)$/);
-        if (heading) {
-          finishOrder();
-          const order = orders.get(heading[2]);
-          parts = order ? getOpsNoticeParts(order) : null;
-          currentOrder = /^\s*\d+\.\s*현재\s+오더\s*\(/.test(heading[1]);
-          const title = heading[3].trim() || parts?.summary || '';
-          seen = new Set(title ? [opsNoticeKey(title)] : []);
-          output.push(heading[1] + (title ? ' ' + title : ''));
-          changeAt = output.length;
-          hasChangeLine = false;
-          continue;
-        }
-        if (headers.has(opsNoticeKey(line)) || /^J[123]\b/.test(line.trim())) finishOrder();
-        const detail = parts && line.match(/^(\s*:\s*)(.+)$/);
-        if (!detail) {
-          output.push(line);
-          continue;
-        }
-        if (parts.spec && parts.isImportedDetail(detail[2]) && !seen.has(parts.spec)) {
-          seen.add(parts.spec);
-          output.push(detail[1] + parts.spec);
-        }
-        const value = parts.normalizeDetail(detail[2]);
-        const isChangeLine = /^변경점\s*[-·](?:\s|$)/.test(value);
-        if (currentOrder && isChangeLine) continue;
-        if (!value || seen.has(value)) continue;
-        seen.add(value);
-        output.push(value === opsNoticeKey(detail[2]) ? line : detail[1] + value);
-        if (isChangeLine) hasChangeLine = true;
-        if (/^(?:모델코드|BOM)\s/.test(value)) changeAt = output.length;
-      }
-      finishOrder();
-      return output.join('\n');
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     function formatOpsNoticeEditorHtml(text){return String(text||'').split(/\r?\n/).map(line=>{const isLine=/^J[123]\b/.test(line.trim()),isCurrentOrder=/^\s*\d+\.\s*현재 오더\s*\(/.test(line),isGeneratedOrder=/^\s*\d+\.\s*생성 오더\s*\(/.test(line),size=isLine?'16pt':(isCurrentOrder||isGeneratedOrder)?'12pt':'10pt',weight=isLine||isCurrentOrder||isGeneratedOrder?'700':'400';return line?`<span style="font-family:'맑은 고딕',sans-serif;font-size:${size};font-weight:${weight};">${escapeHtml(line)}</span>`:'';}).join('<br>');}
-    function buildOpsNotice(){const writer=String(store.opsWriter||'').trim(),writerLine=!writer?'모듈생산팀 임현수 입니다.':(/입니다\.?$/.test(writer)?writer.replace(/입니다$/, '입니다.'):writer+' 입니다.'),date=(()=>{if(!store.opsNoticeDate)return '';const [y,m,d]=store.opsNoticeDate.split('-').map(Number);if(!y||!m||!d)return store.opsNoticeDate;return `${m}/${d}(${['일','월','화','수','목','금','토'][new Date(y,m-1,d).getDay()]})`;})();const lines=['안녕하십니까.',writerLine,'',`${date?date+' ':''}모듈 생산오더 송부 드리오니 업무에 참고하여 주시기 바랍니다.`,'',`BOM 조회 : ${store.opsBomRef||''}`,'','--------------------------------------------------------------------------------------------------------------',...(store.opsHeaderNotice||'').split(/\r?\n/),'--------------------------------------------------------------------------------------------------------------',''];['J1','J2','J3'].forEach((line,li)=>{if(li)lines.push('');lines.push(store.opsHeaders[line]||`${line} 작업 공지`);const orders=store.opsOrders.filter(o=>opsGroup(o.line)===line).sort((a,b)=>Number(a.seq)-Number(b.seq));if(!orders.length){lines.push('등록된 오더가 없습니다.');return;}orders.forEach((o,i)=>{if(i)lines.push('');const parts=getOpsNoticeParts(o),status=o.status||(i===0?'현재 오더':'생성 오더'),spec=parts.spec;lines.push(`${i+1}. ${status} (${o.orderNo})${parts.summary?` ${parts.summary}`:''}`);if(o.materialCode)lines.push(`    : 모델코드 ${o.materialCode}`);if(o.bom)lines.push(`    : BOM ${o.bom}`);if(status!=='현재 오더')lines.push(`    : ${opsNoticeChangeLine(o.changePoint)}`);if(spec)lines.push(`    : ${spec}`);if(o.transitionText)lines.push(`    : ${o.transitionText}`);parts.extras.forEach(x=>lines.push(`    : ${x}`));});});return normalizeStoredOpsNotice(lines.join('\n'));}
-    function buildOpsNoticeHtml(){const meta=[store.opsWriter,store.opsNoticeDate&&`공지 일자 ${store.opsNoticeDate}`,store.opsBomRef&&`BOM 조회 기준 ${store.opsBomRef}`].filter(Boolean).join(' · ');const lines=['J1','J2','J3'].map(line=>{const orders=store.opsOrders.filter(o=>opsGroup(o.line)===line).sort((a,b)=>Number(a.seq)-Number(b.seq));const orderHtml=orders.length?orders.map((o,i)=>{const parts=getOpsNoticeParts(o),status=o.status||(i===0?'현재 오더':'생성 오더'),details=[`모델코드 ${o.materialCode}`,`BOM ${o.bom}`,status!=='현재 오더'&&opsNoticeChangeLine(o.changePoint),parts.spec,o.transitionText,...parts.extras].filter(Boolean);return `<article class="notice-order-block"><h3 class="notice-order-heading ${status==='현재 오더'?'is-current-order':''}">${i+1}. ${escapeHtml(status)} (${escapeHtml(o.orderNo)})${parts.summary?` ${escapeHtml(parts.summary)}`:''}</h3><div class="notice-order-details">${details.map(x=>`<div>${escapeHtml(x)}</div>`).join('')}</div></article>`;}).join(''):'<div class="notice-order-details">등록된 오더가 없습니다.</div>';return `<section class="notice-line-block"><h2 class="notice-line-heading">${escapeHtml(store.opsHeaders[line]||`${line} 작업 공지`)}</h2>${orderHtml}</section>`;}).join('');return `${meta?`<div class="section-note" style="margin-bottom:4px">${escapeHtml(meta)}</div>`:''}${lines}`;}    function renderOpsMaterials(){const editing=store.opsMaterials.find(m=>m.id===opsEditingMaterialId);const fields=[['code','자재코드'],['bom','기본 BOM Code'],['prodSize','제품 규격'],['cellSize','셀 규격'],['bbSpec','버스바 / 추가 규격'],['vendor','셀 업체명'],['cellType1','셀 타입 1'],['cellType2','셀 타입 2'],['prodInfo','제품 정보']];const inputs=fields.map(([k,label])=>`<label>${label}<input class="input" id="mat-${k}" value="${escapeHtml(editing?.[k]||'')}"></label>`).join('');const rows=store.opsMaterials.map((m,i)=>`<tr><td>${escapeHtml(m.code)}</td><td>${escapeHtml(m.bom||'—')}</td><td>${escapeHtml(opsBaseSpec(m))}</td><td><button class="button" data-action="edit-ops-material" data-index="${i}">수정</button> <button class="button" data-action="delete-ops-material" data-index="${i}">삭제</button></td></tr>`).join('');return `<section class="panel data-entry"><div class="section-head"><h2 class="section-title">${editing?'자재 정보 수정':'자재 기준정보 등록'}</h2><button class="button" data-action="clear-ops-material">비우기</button></div><div class="ops-form">${inputs}</div><div class="section"><label class="field-label">기준정보 문구 미리보기</label><div class="preview-box" id="opsMaterialPreview" style="white-space:nowrap;overflow-x:auto">${escapeHtml(opsBaseSpec(editing)||'입력한 사양이 여기에 표시됩니다.')}</div></div><div class="form-actions"><button class="button button-primary" data-action="save-ops-material">저장</button><button class="button" data-action="add-ops-material">추가</button></div></section><div class="section table-wrap"><table><thead><tr><th>자재코드</th><th>BOM</th><th>조합 사양</th><th>관리</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty-cell">등록된 자재 기준정보가 없습니다.</td></tr>'}</tbody></table></div>`;}
-    function renderOpsSettings(){const now=new Date(),todayText=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;return `<div class="ops-settings"><section class="panel"><div class="section-head"><h2 class="section-title">공지 기본 정보</h2><button class="button button-primary" data-action="save-ops-settings">설정 저장</button></div><div class="ops-form ops-settings-primary-fields"><label>작성자<input class="input" id="opsWriter" value="${escapeHtml(store.opsWriter||'')}"></label><label>BOM 조회 기준<input class="input" id="opsBomRef" value="${escapeHtml(store.opsBomRef||'')}"></label><label>공지 일자<input class="input" type="date" id="opsNoticeDate" value="${escapeHtml(store.opsNoticeDate||todayText)}"></label><label class="wide">상단 공지 내용<textarea class="textarea" id="opsHeaderNotice" rows="5">${escapeHtml(store.opsHeaderNotice||'')}</textarea></label></div></section><section class="panel"><h2 class="section-title">라인별 공지 제목</h2><div class="ops-header-fields">${['J1','J2','J3'].map(l=>`<label>${l}<input class="input" data-ops-header="${l}" value="${escapeHtml(store.opsHeaders[l]||'')}"></label>`).join('')}</div></section><section class="panel"><div class="ops-form"><label>변경점 문구 목록 (한 줄에 하나씩)<textarea class="textarea" id="opsChangePresets" rows="5">${escapeHtml((store.opsChangePresets||[]).join('\n'))}</textarea></label><label>전환 안내 템플릿 목록 (한 줄에 하나씩)<textarea class="textarea" id="opsTransitionPresets" rows="5">${escapeHtml((store.opsTransitionPresets||[]).join('\n'))}</textarea></label></div><p class="row-sub">목록을 수정한 뒤 ‘설정 저장’을 누르면 오더 입력란의 선택 목록에 반영됩니다. 전환 문구에는 {현재오더} 자리표시자를 사용할 수 있습니다.</p></section><section class="panel"><div class="section-head"><h2 class="section-title">전체 공지 미리보기</h2><button class="button" data-action="copy-ops-notice">공지 복사</button></div><pre class="notice-editor">${escapeHtml(buildOpsNotice())}</pre></section></div>`;}
+    function buildOpsNotice(){const writer=String(store.opsWriter||'').trim(),writerLine=!writer?'모듈생산팀 임현수 입니다.':(/입니다\.?$/.test(writer)?writer.replace(/입니다$/, '입니다.'):writer+' 입니다.'),date=opsTodayLabel();const lines=['안녕하십니까.',writerLine,'',`${date?date+' ':''}모듈 생산오더 송부 드리오니 업무에 참고하여 주시기 바랍니다.`,'',`BOM 조회 : ${store.opsBomRef||''}`,'','--------------------------------------------------------------------------------------------------------------',...(store.opsHeaderNotice||'').split(/\r?\n/),'--------------------------------------------------------------------------------------------------------------',''];['J1','J2','J3'].forEach((line,li)=>{if(li)lines.push('');lines.push(store.opsHeaders[line]||`${line} 작업 공지`);const orders=store.opsOrders.filter(o=>opsGroup(o.line)===line).sort((a,b)=>Number(a.seq)-Number(b.seq));orders.forEach((o,i)=>{if(i)lines.push('');const parts=getOpsNoticeParts(opsEditValues(o)),status=o.status||(i===0?'현재 오더':'생성 오더'),spec=parts.spec;lines.push(`${i+1}. ${status} (${o.orderNo})${parts.summary?` / ${parts.summary}`:''}`);if(o.materialCode)lines.push(`    : 모델코드 ${o.materialCode}`);if(o.bom)lines.push(`    : BOM ${o.bom}`);const change=opsChangeText(orders[i-1],o);if(change.trim())lines.push('    : 변경점 - '+change.trim());if(spec)lines.push(`    : ${spec}`);if(o.transitionText)lines.push(`    : ${o.transitionText}`);parts.extras.forEach(x=>lines.push(`    : ${x}`));});});return lines.join('\n');}
+    function renderOpsMaterials(){const editing=store.opsMaterials.find(m=>m.id===opsEditingMaterialId);const fields=[['code','자재코드'],['bom','기본 BOM Code'],['prodSize','제품 규격'],['cellSize','셀 규격'],['bbSpec','버스바 / 추가 규격'],['vendor','셀 업체명'],['cellType1','셀 타입 1'],['cellType2','셀 타입 2'],['prodInfo','제품 정보']];const inputs=fields.map(([k,label])=>`<label>${label}<input class="input" id="mat-${k}" value="${escapeHtml(editing?.[k]||'')}"></label>`).join('');const rows=store.opsMaterials.map((m,i)=>`<tr><td>${escapeHtml(m.code)}</td><td>${escapeHtml(m.bom||'—')}</td><td>${escapeHtml(opsBaseSpec(m))}</td><td><button class="button" data-action="edit-ops-material" data-index="${i}">수정</button> <button class="button" data-action="delete-ops-material" data-index="${i}">삭제</button></td></tr>`).join('');return `<section class="panel data-entry"><div class="section-head"><h2 class="section-title">${editing?'자재 정보 수정':'자재 기준정보 등록'}</h2><button class="button" data-action="clear-ops-material">비우기</button></div><div class="ops-form">${inputs}</div><div class="section"><label class="field-label">기준정보 문구 미리보기</label><div class="preview-box" id="opsMaterialPreview" style="white-space:nowrap;overflow-x:auto">${escapeHtml(opsBaseSpec(editing)||'입력한 사양이 여기에 표시됩니다.')}</div></div><div class="form-actions"><button class="button button-primary" data-action="save-ops-material">저장</button><button class="button" data-action="add-ops-material">추가</button></div></section><div class="section table-wrap"><table><thead><tr><th>자재코드</th><th>BOM</th><th>조합 사양</th><th>관리</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty-cell">등록된 자재 기준정보가 없습니다.</td></tr>'}</tbody></table></div>`;}
+    function renderOpsSettings(){const now=new Date(),todayText=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;return `<div class="ops-settings"><section class="panel"><div class="section-head"><h2 class="section-title">공지 기본 정보</h2><button class="button button-primary" data-action="save-ops-settings">설정 저장</button></div><div class="ops-form ops-settings-primary-fields"><label>작성자<input class="input" id="opsWriter" value="${escapeHtml(store.opsWriter||'')}"></label><label>BOM 조회 기준<input class="input" id="opsBomRef" value="${escapeHtml(store.opsBomRef||'')}"></label><label>공지 일자 (오늘 자동 적용)<input class="input" type="date" id="opsNoticeDate" readonly value="${todayText}"></label><label class="wide">상단 공지 내용<textarea class="textarea" id="opsHeaderNotice" rows="5">${escapeHtml(store.opsHeaderNotice||'')}</textarea></label></div></section><section class="panel"><h2 class="section-title">라인별 공지 제목</h2><div class="ops-header-fields">${['J1','J2','J3'].map(l=>`<label>${l}<input class="input" data-ops-header="${l}" value="${escapeHtml(store.opsHeaders[l]||'')}"></label>`).join('')}</div></section><section class="panel"><div class="ops-form"><label>변경점 문구 목록 (한 줄에 하나씩)<textarea class="textarea" id="opsChangePresets" rows="5">${escapeHtml((store.opsChangePresets||[]).join('\n'))}</textarea></label><label>전환 안내 템플릿 목록 (한 줄에 하나씩)<textarea class="textarea" id="opsTransitionPresets" rows="5">${escapeHtml((store.opsTransitionPresets||[]).join('\n'))}</textarea></label><label>믹싱 비율 (한 줄에 하나씩)<textarea class="textarea" id="opsMixPresets" rows="5">${escapeHtml(store.opsMixPresets.join('\n'))}</textarea></label></div><p class="row-sub">목록을 수정한 뒤 ‘설정 저장’을 누르면 오더 입력란의 선택 목록에 반영됩니다. 전환 문구에는 {현재오더} 자리표시자를 사용할 수 있습니다.</p></section><section class="panel"><div class="section-head"><h2 class="section-title">전체 공지 미리보기</h2><button class="button" data-action="copy-ops-notice">공지 복사</button></div><pre class="notice-editor">${escapeHtml(buildOpsNotice())}</pre></section></div>`;}
     function bindProductionTool(){
       const root=document.getElementById('view-production'),noticeTitle=[...root.querySelectorAll('.section-title')].find(el=>el.textContent.trim()==='라인 공지'),noticePanel=noticeTitle?.closest('.panel'),ordersTitle=[...root.querySelectorAll('.section-title')].find(el=>el.textContent.trim()==='등록 오더'),ordersSection=ordersTitle?.closest('.section');
       if(noticePanel&&ordersSection)ordersSection.insertAdjacentElement('afterend',noticePanel);
       document.querySelectorAll('[data-op-tab]').forEach(b=>b.addEventListener('click',()=>{opsTab=b.dataset.opTab;renderProductionTool();}));
       document.querySelectorAll('[data-line-filter]').forEach(b=>b.addEventListener('click',()=>{opsLineFilter=b.dataset.lineFilter;renderProductionTool();}));
       ['opsSeq','opsOrderNo','opsLine','opsMaterialCode','opsBom','opsEff','opsMix','opsColor','opsStatus','opsSummary','opsChange','opsTransition','opsExtras'].forEach(id=>document.getElementById(id)?.addEventListener('input',opsLivePreview));
-      document.getElementById('opsNoticeEditor')?.addEventListener('input',e=>{store.opsNoticeHtml=e.target.innerText.replace(/\r/g,'').replace(/\n$/,'');resizeOpsNoticeEditor();saveStore();const state=document.getElementById('opsNoticeSaveState');if(state)state.textContent='저장됨';});
+      bindOpsEditor();
       resizeOpsNoticeEditor();
       document.getElementById('opsHeaderNotice')?.addEventListener('input',resizeOpsHeaderNotice);
       resizeOpsHeaderNotice();
       document.querySelectorAll('#view-production [id^="mat-"]').forEach(el=>el.addEventListener('input',updateOpsMaterialPreview));
-      document.getElementById('opsLine')?.addEventListener('change',e=>{if(!opsEditingId)document.getElementById('opsSeq').value=store.opsOrders.filter(o=>opsGroup(o.line)===e.target.value).length+1;opsLivePreview();});
+      document.getElementById('opsLine')?.addEventListener('change',e=>{if(!opsEditingId)document.getElementById('opsSeq').value=store.opsOrders.filter(o=>opsGroup(o.line)===opsGroup(e.target.value)).length+1;opsLivePreview();});
       document.getElementById('opsMix')?.addEventListener('change',opsLivePreview);
       document.getElementById('opsChangePreset')?.addEventListener('change',e=>{if(e.target.value){document.getElementById('opsChange').value=e.target.value;e.target.value='';opsLivePreview();}});
-      document.getElementById('opsTransitionPreset')?.addEventListener('change',e=>{if(e.target.value){const no=document.getElementById('opsOrderNo').value.trim();document.getElementById('opsTransition').value=e.target.value.replaceAll('{현재오더}',no);e.target.value='';document.getElementById('opsTransition').focus();opsLivePreview();}});
-      document.getElementById('opsMaterialCode')?.addEventListener('change',e=>{const matches=store.opsMaterials.filter(m=>m.code===e.target.value),boms=[...new Set(matches.map(m=>m.bom).filter(Boolean))];if(boms.length===1&&!document.getElementById('opsBom').value)document.getElementById('opsBom').value=boms[0];opsLivePreview();});
+      document.getElementById('opsTransitionPreset')?.addEventListener('change',e=>{if(e.target.value){const no=document.getElementById('opsOrderNo').value.trim();const field=document.getElementById('opsTransition'),next=field.value.match(/->\s*(\d+)/)?.[1];field.value=e.target.value.replaceAll('{현재오더}',no);if(next)field.value=field.value.replace(/->\s*\)/,'-> '+next+')');e.target.value='';document.getElementById('opsTransition').focus();opsLivePreview();}});
+      document.getElementById('opsMaterialCode')?.addEventListener('change',e=>{const matches=store.opsMaterials.filter(m=>m.code===e.target.value.trim().toUpperCase()),boms=[...new Set(matches.map(m=>m.bom).filter(Boolean))];if(boms.length===1&&!document.getElementById('opsBom').value)document.getElementById('opsBom').value=boms[0];opsLivePreview();});
     }
     function resizeOpsNoticeEditor(){const editor=document.getElementById('opsNoticeEditor');if(!editor)return;editor.style.height='auto';editor.style.height=`${Math.max(editor.scrollHeight,260)}px`;}
     function resizeOpsHeaderNotice(){const editor=document.getElementById('opsHeaderNotice');if(!editor)return;editor.style.height='auto';editor.style.height=`${Math.max(editor.scrollHeight,130)}px`;}
     function updateOpsMaterialPreview(){const material={};[['prodSize','prodSize'],['cellSize','cellSize'],['bbSpec','bbSpec'],['vendor','vendor'],['cellType1','cellType1'],['cellType2','cellType2'],['prodInfo','prodInfo']].forEach(([field,key])=>material[key]=document.getElementById(`mat-${field}`)?.value||'');const preview=document.getElementById('opsMaterialPreview');if(preview)preview.textContent=opsBaseSpec(material)||'입력한 사양이 여기에 표시됩니다.';}
-    function saveOpsOrder(){const d=getOpsFormData();if(!d.orderNo)return alert('SAP 생산오더 번호를 입력해 주세요.');if(!d.materialCode)return alert('자재코드를 입력해 주세요.');d.mesRemark=buildOpsRemark(d);const i=store.opsOrders.findIndex(o=>o.id===d.id);if(i>=0)store.opsOrders[i]=d;else store.opsOrders.push(d);opsEditingId='';store.opsNoticeHtml='';saveStore();renderProductionTool();}
+    function saveOpsOrder(){const d=getOpsFormData();if(!d.orderNo)return alert('SAP 생산오더 번호를 입력해 주세요.');if(!d.materialCode)return alert('자재코드를 입력해 주세요.');d.mesRemark=buildOpsRemark(d);const i=store.opsOrders.findIndex(o=>o.id===d.id);if(i>=0)store.opsOrders[i]=d;else store.opsOrders.push(d);opsEditingId='';store.opsNoticeHtml='';store.opsRichNotice='';saveStore();renderProductionTool();}
     function getOpsMaterialForm(){const fields=['code','bom','prodSize','cellSize','bbSpec','vendor','cellType1','cellType2','prodInfo'],record={};fields.forEach(k=>record[k]=document.getElementById(`mat-${k}`).value.trim());record.code=record.code.toUpperCase();return record;}
-    function refreshOpsMaterialReferences(){store.opsOrders.forEach(o=>o.mesRemark=buildOpsRemark(o));store.opsNoticeHtml='';opsEditingMaterialId='';saveStore();renderProductionTool();}
+    function refreshOpsMaterialReferences(){store.opsOrders.forEach(o=>o.mesRemark=buildOpsRemark(o));store.opsNoticeHtml='';store.opsRichNotice='';opsEditingMaterialId='';saveStore();renderProductionTool();}
     function saveOpsMaterial(){const record=getOpsMaterialForm();if(!record.code)return alert('자재코드를 입력해 주세요.');const editingIndex=store.opsMaterials.findIndex(m=>m.id===opsEditingMaterialId),duplicateIndex=store.opsMaterials.findIndex((m,i)=>i!==editingIndex&&m.code===record.code&&(m.bom||'')===record.bom);if(duplicateIndex>=0&&editingIndex>=0)return alert('같은 자재코드와 BOM 기준정보가 이미 있습니다.');if(editingIndex>=0)store.opsMaterials[editingIndex]={...store.opsMaterials[editingIndex],...record};else if(duplicateIndex>=0)store.opsMaterials[duplicateIndex]={...store.opsMaterials[duplicateIndex],...record};else store.opsMaterials.push({id:`mat_${Date.now()}`,...record});refreshOpsMaterialReferences();}
     function addOpsMaterial(){const record=getOpsMaterialForm();if(!record.code)return alert('자재코드를 입력해 주세요.');if(store.opsMaterials.some(m=>m.code===record.code&&(m.bom||'')===record.bom))return alert('같은 자재코드와 BOM 기준정보가 이미 있습니다. 기존 항목은 수정하거나 BOM을 확인해 주세요.');store.opsMaterials.push({id:`mat_${Date.now()}`,...record});refreshOpsMaterialReferences();}
-    function saveOpsSettings(){store.opsWriter=document.getElementById('opsWriter').value.trim();store.opsBomRef=document.getElementById('opsBomRef').value.trim();store.opsNoticeDate=document.getElementById('opsNoticeDate').value;store.opsHeaderNotice=document.getElementById('opsHeaderNotice').value;store.opsChangePresets=document.getElementById('opsChangePresets').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);store.opsTransitionPresets=document.getElementById('opsTransitionPresets').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);document.querySelectorAll('[data-ops-header]').forEach(el=>store.opsHeaders[el.dataset.opsHeader]=el.value.trim());store.opsNoticeHtml='';saveStore();renderProductionTool();}
+    function validateMixingRatio(val) {
+  const trimmed = String(val || "").trim();
+  if (!trimmed) return "추가할 믹싱 비율을 입력해 주세요.";
+  const ratioMatch = trimmed.match(/^(-?\d+(?:\.\d+)?)\s*:\s*(-?\d+(?:\.\d+)?)$/);
+  if (ratioMatch) {
+    const left = Number(ratioMatch[1]);
+    const right = Number(ratioMatch[2]);
+    if (left <= 0 || right <= 0) {
+      return "믹싱 비율은 0보다 큰 숫자로 입력해 주세요. (예: 1:1 ~ 5:1)";
+    }
+    if (left > 5 || left / right > 5) {
+      return "믹싱 비율은 최대 5:1까지만 등록할 수 있습니다.";
+    }
+  }
+  return "";
+}
+function saveOpsSettings(){
+ const ratios=[...new Set(document.getElementById('opsMixPresets').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+ for(const ratio of ratios){const err=validateMixingRatio(ratio);if(err)return alert(ratio+' · '+err);}
+ store.opsMixPresets=ratios;
+store.opsWriter=document.getElementById('opsWriter').value.trim();store.opsBomRef=document.getElementById('opsBomRef').value.trim();store.opsHeaderNotice=document.getElementById('opsHeaderNotice').value;store.opsChangePresets=document.getElementById('opsChangePresets').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);store.opsTransitionPresets=document.getElementById('opsTransitionPresets').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);document.querySelectorAll('[data-ops-header]').forEach(el=>store.opsHeaders[el.dataset.opsHeader]=el.value.trim());store.opsNoticeHtml='';store.opsRichNotice='';saveStore();renderProductionTool();}
     async function copyTextToClipboard(text,doneMessage='복사했습니다.'){try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else throw new Error('clipboard unavailable');alert(doneMessage);}catch{const box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();const ok=document.execCommand('copy');box.remove();alert(ok?doneMessage:'클립보드 권한을 확인해 주세요.');}}
     function handleOpsAction(action,button){
       if(action==='show-ops-issues'){const warnings=opsIssues()[button.dataset.id]||[];if(warnings.length)alert(`검증 오류 (${warnings.length}건)\n\n${warnings.map((message,i)=>`${i+1}. ${message}`).join('\n')}`);return;}
       if(action==='save-ops-order')return saveOpsOrder();
       if(action==='clear-ops-form'){opsEditingId='';renderProductionTool();return;}
       if(action==='edit-ops-order'){opsEditingId=button.dataset.id;opsTab='orders';renderProductionTool();return;}
-      if(action==='delete-ops-order'){const i=store.opsOrders.findIndex(o=>o.id===button.dataset.id);if(i>=0&&confirm('이 오더를 삭제할까요?')){store.opsOrders.splice(i,1);store.opsNoticeHtml='';saveStore();renderProductionTool();}return;}
+      if(action==='reset-ops-orders'){
+        const count=store.opsOrders.length;
+        if(!count || !confirm(`오더 검증의 모든 라인에서 등록 오더 ${count}건을 비울까요?\n기준정보의 오더와 작업지시서는 유지됩니다. 기존 되돌리기 기록은 이번 초기화 기록으로 교체됩니다.`))return;
+        store.opsMasterImportUndo=store.opsOrders.map(order=>({id:order.id,removed:order,resetList:true}));
+        store.opsOrders=[];
+        opsEditingId='';
+        store.opsNoticeHtml='';
+        store.opsRichNotice='';
+        saveStore();
+        renderProductionTool();
+        return;
+      }
+      if(action==='delete-ops-order'){const i=store.opsOrders.findIndex(o=>o.id===button.dataset.id);if(i>=0&&confirm('이 오더를 삭제할까요?')){store.opsOrders.splice(i,1);store.opsNoticeHtml='';store.opsRichNotice='';saveStore();renderProductionTool();}return;}
       if(action==='fix-ops')return opsAutoFix();
       if(action==='copy-ops-notice')return copyOpsNotice();
       if(action==='import-master-orders-to-ops')return importMasterOrdersToVerification();
@@ -1379,41 +1630,248 @@
       if(action==='add-ops-material')return addOpsMaterial();
       if(action==='clear-ops-material'){opsEditingMaterialId='';renderProductionTool();return;}
       if(action==='edit-ops-material'){const m=store.opsMaterials[Number(button.dataset.index)];opsEditingMaterialId=m?.id||'';renderProductionTool();return;}
-      if(action==='delete-ops-material'){const i=Number(button.dataset.index),m=store.opsMaterials[i];if(m&&confirm(`${m.code} 기준정보를 삭제할까요?`)){store.opsMaterials.splice(i,1);store.opsOrders.forEach(o=>o.mesRemark=buildOpsRemark(o));store.opsNoticeHtml='';saveStore();renderProductionTool();}return;}
+      if(action==='delete-ops-material'){const i=Number(button.dataset.index),m=store.opsMaterials[i];if(m&&confirm(`${m.code} 기준정보를 삭제할까요?`)){store.opsMaterials.splice(i,1);store.opsOrders.forEach(o=>o.mesRemark=buildOpsRemark(o));store.opsNoticeHtml='';store.opsRichNotice='';saveStore();renderProductionTool();}return;}
       if(action==='save-ops-settings')return saveOpsSettings();
     }
     function clearOpsForm(){opsEditingId='';renderProductionTool();}
-    function opsAutoFix(){if(!confirm('라인별 순번, 진행 구분, 대소문자 표기, 변경점 및 다음 오더 전환 연결을 자동 보정할까요?\n(BOM 기준정보 불일치는 자동 변경하지 않습니다.)'))return;let fixed=0;['J1','J2','J3'].forEach(line=>{const group=store.opsOrders.filter(o=>opsGroup(o.line)===line).sort((a,b)=>Number(a.seq)-Number(b.seq));group.forEach((o,i)=>{const prev=group[i-1],next=group[i+1];if(Number(o.seq)!==i+1){o.seq=i+1;fixed++;}const status=i===0?'현재 오더':'생성 오더';if(o.status!==status){o.status=status;fixed++;}const eff=String(o.efficiency||'').trim();if(eff&&!eff.includes('%')&&/^\d+(\.\d+)?(\+\d+(\.\d+)?)*$/.test(eff)){o.efficiency=eff.split('+').map(x=>`${x}%`).join('+');fixed++;}const color=String(o.color||'').trim();if(color&&color!==color.toUpperCase()){o.color=color.toUpperCase();fixed++;}if (prev) {
-          const comparisons = opsCellComparisons(prev, o);
-          const reasons = opsChangeReasons(prev, o, comparisons);
-          const original = String(o.changePoint || '').trim();
-          const unsupported = new Set(comparisons.filter(item => !item.comparable).map(item => item.label));
-          const note = original.split(/\s+\/\s+/).filter(part => !unsupported.has(part)).join(' / ');
-          const missing = missingOpsChangeReasons(reasons, note);
-          let changePoint = note;
-          if (missing.length) {
-            const existing = note === '없음' || note === '변경점 없음' ? '' : note;
-            changePoint = [existing, ...missing].filter(Boolean).join(' / ');
-          } else if (!reasons.length && (!note || note === '변경점 없음')) {
-            changePoint = getOpsNoticeParts(o).summary ? '' : '변경점 없음';
+function opsAutoFix(){if(!confirm('라인별 순번, 진행 구분, 효율 표기, 컬러, 변경점 및 전환 안내를 보정할까요? BOM은 변경하지 않습니다.'))return;
+  let fixedCount = 0;
+
+  ["J1", "J2", "J3"].forEach((lineKey) => {
+    const lineOrders = store.opsOrders
+      .filter((o) => opsGroup(o.line) === lineKey)
+      .sort((a, b) => a.seq - b.seq);
+
+    lineOrders.forEach((ord, idx) => {
+      const prevOrd = idx > 0 ? lineOrders[idx - 1] : null;
+      const nextOrd = idx < lineOrders.length - 1 ? lineOrders[idx + 1] : null;
+
+      if (ord.seq !== idx + 1) {
+        ord.seq = idx + 1;
+        fixedCount++;
+      }
+
+      const expectedStatus = idx === 0 ? "현재 오더" : "생성 오더";
+      if (ord.status !== expectedStatus) {
+        ord.status = expectedStatus;
+        fixedCount++;
+      }
+
+      const eff = (ord.efficiency || "").trim();
+      if (eff && !eff.includes("%") && /^\d+(\.\d+)?(\+\d+(\.\d+)?)?$/.test(eff)) {
+        ord.efficiency = eff
+          .split("+")
+          .map((part) => `${part}%`)
+          .join("+");
+        fixedCount++;
+      }
+
+      const col = (ord.color || "").trim();
+      if (col && col !== col.toUpperCase()) {
+        ord.color = col.toUpperCase();
+        fixedCount++;
+      }
+
+      const change=opsChangeText(prevOrd,ord);
+      if (change!==(ord.changePoint||'')) {
+        ord.changePoint=change;
+        fixedCount++;
+      }
+
+      if (nextOrd) {
+        const curNo = (ord.orderNo || "").trim();
+        const nxtNo = (nextOrd.orderNo || "").trim();
+        const tr = (ord.transitionText || "").trim();
+        if (!tr) {
+          ord.transitionText = `셀 소진 후 오더 변경 (${curNo} -> ${nxtNo})`;
+          fixedCount++;
+        } else if (/(\d{8,12})\s*->\s*(\d{8,12})?/.test(tr)) {
+          const updatedTr = tr.replace(/(\d{8,12})\s*->\s*(\d{8,12})?/, `${curNo} -> ${nxtNo}`);
+          if (updatedTr !== tr) {
+            ord.transitionText = updatedTr;
+            fixedCount++;
           }
-          if (changePoint !== original) {
-            o.changePoint = changePoint;
-            fixed++;
-          }
-          if (reasons.includes('모델코드 변경')) {
-            const remark = '포장 혼입 불가 구분 적재 필요';
-            const extras = o.extras || [];
-            if (!extras.some(value => opsNoticeKey(value).includes(remark))) {
-              o.extras = [...extras, remark];
-              fixed++;
-            }
-          }
-        }if(next){const cur=String(o.orderNo||'').trim(),nxt=String(next.orderNo||'').trim(),tr=String(o.transitionText||'').trim();if(!tr){o.transitionText=`셀 소진 후 오더 변경 (${cur} -> ${nxt})`;fixed++;}else if(/(\d{8,12})\s*->\s*(\d{8,12})?/.test(tr)){const updated=tr.replace(/(\d{8,12})\s*->\s*(\d{8,12})?/,`${cur} -> ${nxt}`);if(updated!==tr){o.transitionText=updated;fixed++;}}}o.mesRemark=buildOpsRemark(o);});});store.opsNoticeHtml='';saveStore();renderProductionTool();alert(fixed?`검증 항목 ${fixed}건을 자동 보정했습니다.`:'자동 보정할 항목이 없습니다.');}
-    function parseOpsRemark(raw){const text=String(raw||'').trim(),tail=text.includes('_')?text.slice(text.indexOf('_')+1).trim():text,tokens=tail.split(/\s+/).filter(Boolean),out={efficiency:'',mixing:'',color:'',summaryTitle:''},rest=[];tokens.forEach(tok=>{if(!out.efficiency&&/\d+(\.\d+)?%/.test(tok))out.efficiency=tok;else if(!out.mixing&&(tok==='단독'||tok==='믹싱'||/^\d+:\d+$/.test(tok)))out.mixing=tok;else if(!out.color&&/^[A-Z](\/[A-Z])*$/.test(tok)&&tok.length<=5)out.color=tok;else rest.push(tok);});out.summaryTitle=rest.join(' ').replace(/^\/+\s*/,'').trim();return out;}
+        }
+      }
+    });
+  });
+  if(fixedCount){
+    store.opsOrders.forEach(o=>o.mesRemark=buildOpsRemark(o));
+    store.opsNoticeHtml='';store.opsRichNotice=''; saveStore();renderProductionTool();
+  }
+  alert('자동 보정 '+fixedCount+'건');
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    function parseOpsRemark(raw){const text=String(raw||'').trim(),tail=text.includes('_')?text.slice(text.indexOf('_')+1).trim():text,tokens=tail.split(/\s+/).filter(Boolean),out={efficiency:'',mixing:'',color:'',summaryTitle:''},rest=[];tokens.forEach(tok=>{if(!out.efficiency&&/\d+(\.\d+)?%/.test(tok))out.efficiency=tok;else if(!out.mixing&&(tok==='단독'||tok==='믹싱'||/^\d+:\d+$/.test(tok)))out.mixing=tok;else if(!out.color&&/^[A-Z]\d*(\/[A-Z]\d*)*$/.test(tok))out.color=tok;else rest.push(tok);});out.summaryTitle=rest.join(' ').replace(/^\/+\s*/,'').trim();return out;}
     function ensureOpsMaterial(code,bom,raw){code=String(code||'').trim().toUpperCase();bom=String(bom||'').trim();if(!code||store.opsMaterials.some(m=>m.code===code&&(m.bom||'').trim()===bom))return;const base=String(raw||'').trim().split('_')[0],w=base.split(/\s+/).filter(Boolean);store.opsMaterials.push({id:`mat_${Date.now()}_${store.opsMaterials.length}`,code,bom,prodSize:w[0]||'',cellSize:w[1]||'',bbSpec:w[2]||'',vendor:w[3]||'',cellType1:w[4]||'',cellType2:w[5]||'',prodInfo:w.slice(6).join(' ')});}
-    function importOpsRows(rows){if(rows.length<2)return alert('제목 행과 오더 데이터를 포함해 주세요.');let headerAt=0;for(let i=0;i<Math.min(rows.length,15);i++){const joined=rows[i].map(x=>String(x||'').trim()).join(' ');if(joined.includes('순번')||joined.includes('오더')||joined.includes('자재')){headerAt=i;break;}}const h=rows[headerAt].map(normHeader),find=keys=>h.findIndex(x=>keys.some(k=>x.includes(normHeader(k)))),fallback=(keys,n)=>{const i=find(keys);return i<0?n:i;};const ix={line:fallback(['라인','작업장'],1),seq:fallback(['순번','순서'],0),orderNo:fallback(['생산오더번호','오더번호','생산오더','오더no','오더'],2),materialCode:fallback(['자재코드','자재','material'],3),bom:fallback(['bomcode','bom'],4),remark:fallback(['mes비고','비고','사양','내역'],5),efficiency:find(['셀효율','효율']),mixing:find(['믹싱','mixing']),color:find(['컬러','color','grade']),status:find(['진행구분','구분']),summaryTitle:find(['요약제목','요약']),changePoint:find(['변경점']),transitionText:find(['전환안내','전환']),extras:find(['추가비고','추가비']),};if(ix.orderNo<0)return alert('생산오더 번호 열을 찾지 못했습니다.');const incoming=[],lineCounts={J1:0,J2:0,J3:0};for(let r=headerAt+1;r<rows.length;r++){const row=rows[r]||[];if(row.every(cell=>String(cell??'').trim()===''))continue;const seqRaw=String(row[ix.seq]??'').trim();if(!seqRaw||Number.isNaN(Number(seqRaw)))continue;let line=opsGroup(String(row[ix.line]|| (opsLineFilter!=='ALL'?opsLineFilter:'J3')).trim().toUpperCase());if(/^0[123]$/.test(line))line=`J${line[1]}`;if(!['J1','J2','J3'].includes(line))continue;const orderNo=String(row[ix.orderNo]??'').trim(),materialCode=String(row[ix.materialCode]??'').trim().toUpperCase(),bom=String(row[ix.bom]??'').trim(),remark=String(row[ix.remark]??'').trim();if(!orderNo&&!materialCode)continue;ensureOpsMaterial(materialCode,bom,remark);const parsed=parseOpsRemark(remark);lineCounts[line]++;const seq=Number(seqRaw)||lineCounts[line],item={id:`ops_${Date.now()}_${r}`,line,seq,orderNo,materialCode,bom,efficiency:String(row[ix.efficiency]??'').trim()||parsed.efficiency,mixing:String(row[ix.mixing]??'').trim()||parsed.mixing,color:String(row[ix.color]??'').trim()||parsed.color,status:String(row[ix.status]??'').trim()||(seq===1?'현재 오더':'생성 오더'),summaryTitle:String(row[ix.summaryTitle]??'').trim()||parsed.summaryTitle,changePoint:String(row[ix.changePoint]??'').trim(),transitionText:String(row[ix.transitionText]??'').trim(),extras:String(row[ix.extras]??'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean)};incoming.push(item);}if(!incoming.length)return alert('순번과 오더 정보가 포함된 행을 찾지 못했습니다.');if(!confirm(`${incoming.length}건으로 기존 오더 목록을 교체할까요?`))return;store.opsOrders=incoming.map(o=>({...o,mesRemark:buildOpsRemark(o)}));['J1','J2','J3'].forEach(line=>{const group=store.opsOrders.filter(o=>opsGroup(o.line)===line).sort((a,b)=>Number(a.seq)-Number(b.seq));group.forEach((o,i)=>{if(group[i+1]&&!o.transitionText)o.transitionText=`셀 소진 후 오더 변경 (${o.orderNo} -> ${group[i+1].orderNo})`;});});store.opsNoticeHtml='';saveStore();renderProductionTool();alert(`오더 ${incoming.length}건을 가져왔습니다.`);}
-    async function copyOpsNotice(){const editor=document.getElementById('opsNoticeEditor'),plain=normalizeStoredOpsNotice(editor?editor.innerText:(store.opsNoticeHtml||buildOpsNotice())).replace(/\n$/,''),html=`<div style="font-family:'맑은 고딕',sans-serif;font-size:10pt;line-height:1.4;margin:0;">${formatOpsNoticeEditorHtml(plain)}</div>`;try{if(navigator.clipboard&&window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);else await navigator.clipboard.writeText(plain);alert('공지문을 복사했습니다.');}catch{alert('클립보드 권한을 확인해 주세요.');}}
+    function importOpsRows(rows){if(rows.length<2)return alert('제목 행과 오더 데이터를 포함해 주세요.');let headerAt=0;for(let i=0;i<Math.min(rows.length,15);i++){const joined=rows[i].map(x=>String(x||'').trim()).join(' ');if(joined.includes('순번')||joined.includes('오더')||joined.includes('자재')){headerAt=i;break;}}const h=rows[headerAt].map(normHeader),find=keys=>h.findIndex(x=>keys.some(k=>x.includes(normHeader(k)))),fallback=(keys,n)=>{const i=find(keys);return i<0?n:i;};const ix={line:fallback(['라인','작업장'],1),seq:fallback(['순번','순서'],0),orderNo:fallback(['생산오더번호','오더번호','생산오더','오더no','오더'],2),materialCode:fallback(['자재코드','자재','material'],3),bom:fallback(['bomcode','bom'],4),remark:fallback(['mes비고','비고','사양','내역'],5),efficiency:find(['셀효율','효율']),mixing:find(['믹싱','mixing']),color:find(['컬러','color','grade']),status:find(['진행구분','구분']),summaryTitle:find(['요약제목','요약']),changePoint:find(['변경점']),transitionText:find(['전환안내','전환']),extras:find(['추가비고','추가비']),};if(ix.orderNo<0)return alert('생산오더 번호 열을 찾지 못했습니다.');const incoming=[],lineCounts={J1:0,J2:0,J3:0};for(let r=headerAt+1;r<rows.length;r++){const row=rows[r]||[];if(row.every(cell=>String(cell??'').trim()===''))continue;const seqRaw=String(row[ix.seq]??'').trim();if(!seqRaw||Number.isNaN(Number(seqRaw)))continue;let line=opsGroup(String(row[ix.line]|| (opsLineFilter!=='ALL'?opsLineFilter:'J3')).trim().toUpperCase());if(/^0[123]$/.test(line))line=`J${line[1]}`;if(!['J1','J2','J3'].includes(line))continue;const orderNo=String(row[ix.orderNo]??'').trim(),materialCode=String(row[ix.materialCode]??'').trim().toUpperCase(),bom=String(row[ix.bom]??'').trim(),remark=String(row[ix.remark]??'').trim();if(!orderNo&&!materialCode)continue;const parsed=parseOpsRemark(remark);lineCounts[line]++;const seq=Number(seqRaw)||lineCounts[line],item={sourceRemark:remark,id:`ops_${Date.now()}_${r}`,line,seq,orderNo,materialCode,bom,efficiency:String(row[ix.efficiency]??'').trim()||parsed.efficiency,mixing:String(row[ix.mixing]??'').trim()||parsed.mixing,color:String(row[ix.color]??'').trim()||parsed.color,status:String(row[ix.status]??'').trim()||(seq===1?'현재 오더':'생성 오더'),summaryTitle:String(row[ix.summaryTitle]??'').trim()||parsed.summaryTitle,changePoint:String(row[ix.changePoint]??'').trim(),transitionText:String(row[ix.transitionText]??'').trim(),extras:String(row[ix.extras]??'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean)};incoming.push(item);}if(!incoming.length)return alert('순번과 오더 정보가 포함된 행을 찾지 못했습니다.');if(!confirm(`${incoming.length}건으로 기존 오더 목록을 교체할까요?`))return;for(const o of incoming){
+ const known=store.opsMaterials.filter(m=>m.code===o.materialCode);
+ if(!o.bom&&known.length===1)o.bom=known[0].bom||'';
+ if(!known.length)ensureOpsMaterial(o.materialCode,o.bom,o.sourceRemark);
+ delete o.sourceRemark;
+}
+opsEditingId='';delete store.opsMasterImportUndo;store.opsOrders=incoming.map(o=>({...o,mesRemark:buildOpsRemark(o)}));['J1','J2','J3'].forEach(line=>{const group=store.opsOrders.filter(o=>opsGroup(o.line)===line).sort((a,b)=>Number(a.seq)-Number(b.seq));group.forEach((o,i)=>{if(group[i+1]&&!o.transitionText)o.transitionText=`셀 소진 후 오더 변경 (${o.orderNo} -> ${group[i+1].orderNo})`;});});store.opsNoticeHtml='';store.opsRichNotice='';saveStore();renderProductionTool();alert(`오더 ${incoming.length}건을 가져왔습니다.`);}
+
+// Only restore text formatting from stored or pasted content.
+function cleanOpsHtml(html){
+ const template=document.createElement('template');
+ template.innerHTML=html;
+ const out=document.createElement('div');
+ function copy(src,parent){
+  for(const n of src.childNodes){
+   if(n.nodeType===3){parent.append(n.data);continue;}
+   if(n.nodeType!==1||/^(SCRIPT|STYLE|SVG|MATH|IFRAME|OBJECT|TEMPLATE)$/i.test(n.tagName))continue;
+   const tag=n.tagName.toLowerCase();
+   const el=document.createElement(['span','br','div','b','strong','i','em','u'].includes(tag)?tag:tag==='p'?'div':'span');
+   for(const key of ['fontFamily','fontSize','fontWeight','fontStyle','textDecorationLine','color','backgroundColor']){
+    const v=n.style?.[key];if(v&&!/[();{}]/.test(v.replace(/rgba?\([\d., %]+\)/g,'')))el.style[key]=v;
+   }
+   if(tag==='font'){if(n.color)el.style.color=n.color;if(n.face)el.style.fontFamily=n.face;}
+   parent.append(el);copy(n,el);
+  }
+ }
+ copy(template.content,out);return out.innerHTML;
+}
+function opsToolbar(){
+ const menu=(key,label,list)=>`<select class="input" style="width:auto;min-height:30px;padding:4px" aria-label="${label}" data-fmt="${key}"><option value="">${label}</option>${list.map(x=>`<option>${x}</option>`).join('')}</select>`;
+ const btn=(key,label,val='')=>`<button type="button" class="button" data-fmt="${key}" value="${val}">${label}</button>`;
+ return `<div id="opsTools" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0">
+ ${menu('fontName','글꼴',['맑은 고딕','굴림','돋움','바탕','나눔고딕','Arial','Consolas'])}
+ ${menu('fontSize','크기',[11,12,13,14,16,18,20].map(x=>x+'px'))}
+ ${btn('bold','<b>굵게</b>')}${btn('underline','<u>밑줄</u>')}
+ ${['#111111','#dc2626','#2563eb','#16803b'].map((c,i)=>btn('foreColor','<span style="color:'+c+'">'+['검정','빨강','파랑','초록'][i]+'</span>',c)).join('')}
+ <input type="color" aria-label="사용자 지정 글자색" data-fmt="foreColor" style="width:30px">
+ ${btn('hiliteColor','형광','#fff176')}${btn('hiliteColor','해제','transparent')}${btn('reset','서식 초기화')}</div>`;
+}
+function opsTodayLabel(now=new Date()){
+ return (now.getMonth()+1)+'/'+now.getDate()+'('+'일월화수목금토'[now.getDay()]+')';
+}
+function refreshOpsDate(){
+ const now=new Date(),field=document.getElementById('opsNoticeDate');
+ if(field)field.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ const ed=document.getElementById('opsNoticeEditor');
+ if(!ed)return;
+ // 편집 서식으로 날짜가 여러 텍스트 노드로 나뉜 경우에도 날짜만 교체한다.
+ const walker=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT),nodes=[];
+ let text='';
+ for(let node=walker.nextNode();node;node=walker.nextNode()){
+  nodes.push({node,start:text.length});
+  text+=node.data;
+  if(text.includes('모듈 생산오더 송부'))break;
+ }
+ const match=/(?:(\d{1,2}\/\d{1,2}\([일월화수목금토]\))\s*)?모듈 생산오더 송부/.exec(text);
+ const today=opsTodayLabel(now);
+ if(!match||match[1]===today)return;
+ const from=match.index,to=from+(match[1]||'').length;
+ for(const {node,start} of nodes){
+  if(start+node.length<=from)continue;
+  if(start>=to && start>from)break;
+  const offset=Math.max(0,from-start);
+  node.replaceData(offset,Math.max(0,to-start-offset),start<=from?today+(match[1]?'':' '):'');
+  if(!match[1])break;
+ }
+}
+function scheduleOpsDate(){
+ const now=new Date();
+ setTimeout(()=>{refreshOpsDate();scheduleOpsDate();},new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+100);
+}
+scheduleOpsDate();
+window.addEventListener('focus',refreshOpsDate);
+function bindOpsEditor(){
+ refreshOpsDate();
+ const by=id=>document.getElementById('ops'+id),ed=by('NoticeEditor');
+ if(!ed)return;
+ const tools=by('Tools');
+ let range;
+ function remember(){
+  const sel=getSelection();
+  if(sel.rangeCount&&ed.contains(sel.getRangeAt(0).commonAncestorContainer))range=sel.getRangeAt(0).cloneRange();
+ }
+ function persist(){
+  remember();store.opsNoticeHtml=ed.innerText;store.opsRichNotice=cleanOpsHtml(ed.innerHTML);
+  resizeOpsNoticeEditor();saveStore();by('NoticeSaveState').textContent='자동 저장 완료';
+ }
+ ed.addEventListener('input',persist);
+ ed.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));});
+ ed.addEventListener('drop',e=>e.preventDefault());
+ for(const ev of ['keyup','mouseup','focusout'])ed.addEventListener(ev,remember);
+ tools.onmousedown=e=>{remember();if(e.target.closest('button'))e.preventDefault();};
+ function format(control){
+  const cmd=control.dataset.fmt,val=control.value;
+  if(cmd==='reset'){
+   if(!confirm('직접 편집한 내용과 서식을 초기화하고 등록 오더로 다시 생성할까요?'))return;
+   ed.innerHTML=formatOpsNoticeEditorHtml(buildOpsNotice());range=null;
+   store.opsNoticeHtml='';store.opsRichNotice='';saveStore();resizeOpsNoticeEditor();return;
+  }
+  ed.focus();const sel=getSelection();
+  if(range&&ed.contains(range.commonAncestorContainer)){sel.removeAllRanges();sel.addRange(range);}
+  if(sel.isCollapsed&&['fontName','fontSize'].includes(cmd))sel.selectAllChildren(ed);
+  document.execCommand('styleWithCSS',false,true);
+  document.execCommand(cmd,false,cmd==='fontSize'?'7':val);
+  if(cmd==='fontSize')ed.querySelectorAll('span,font').forEach(n=>{
+   if(n.style.fontSize==='xxx-large'||n.getAttribute('size')==='7'){n.removeAttribute('size');n.style.fontSize=val;}
+  });
+  if(control.tagName==='SELECT')control.selectedIndex=0;
+  persist();
+ }
+ tools.onclick=e=>{const b=e.target.closest('button');if(b)format(b);};
+ tools.onchange=e=>{if(e.target.value)format(e.target);};
+ by('OrderNo').addEventListener('input',()=>{
+ const tr=by('Transition');
+ tr.value=tr.value.replace(/\(\s*\d{0,12}\s*->/,'('+by('OrderNo').value.trim()+' ->');
+ opsLivePreview();
+ });
+ by('Next').onchange=e=>{
+  const next=e.target.value;if(!next)return;
+  const tr=by('Transition'),no=by('OrderNo').value.trim();
+  if(!tr.value.trim())tr.value=(store.opsTransitionPresets[0]||'셀 소진 후 오더 변경 ({현재오더} -> )').replaceAll('{현재오더}',no);
+  tr.value=/->\s*\d*/.test(tr.value)?tr.value.replace(/->\s*\d*/,'-> '+next):(tr.value.trim()||'셀 소진 후 오더 변경')+' ('+no+' -> '+next+')';
+  opsLivePreview();
+ };
+ by('CopyRemark').onclick=()=>copyTextToClipboard(buildOpsRemark(getOpsFormData()),'MES 비고를 복사했습니다.');
+ opsLivePreview();
+}
+async function copyOpsNotice(){
+ refreshOpsDate();
+ const editor=document.getElementById('opsNoticeEditor');
+ const plain=editor.innerText,html=`<div style="font-family:'맑은 고딕',sans-serif;font-size:10pt;line-height:1.4;white-space:pre-wrap">${cleanOpsHtml(editor.innerHTML)}</div>`;
+ try{
+  await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);
+ }catch{
+  let copied=false;
+  const handler=e=>{if(e.clipboardData){e.preventDefault();e.clipboardData.setData('text/plain',plain);e.clipboardData.setData('text/html',html);copied=true;}};
+  document.addEventListener('copy',handler);
+  try{document.execCommand('copy');}catch{}finally{document.removeEventListener('copy',handler);}
+  if(!copied)return copyTextToClipboard(plain,'서식 복사가 제한되어 일반 텍스트로 복사했습니다.');
+ }
+ alert('공지문을 복사했습니다.');
+}
+
     function parseInboundBatch(batch){const s=String(batch||'').trim(),m=s.match(/^(\d{4})\d(\d{2}(?:\.\d+)?)([A-Za-z]+)$/),eff=m?Number(m[2]):Number((s.match(/\d{2}(?:\.\d+)?/)||[])[0])||0;return {mmdd:m?m[1]:s.slice(0,4),effNum:eff,effText:`${eff.toFixed(2)}%`,grade:(m?.[3]||((s.match(/[A-Za-z]+$/)||[])[0]||'-')).toUpperCase()};}
     function renderInboundTool(){
       const root=document.getElementById('view-inbound'),rows=getInboundPalletRows(),summary=getInboundSummary(rows),pivotGroups=getInboundPivotGroups(),sort=store.inboundSort||{key:'batch',dir:1};
@@ -1442,7 +1900,13 @@
     function importInboundPivotRows(rows,fileBlHint='',fileName='',fileMmddHint=''){const mmdd=String(fileMmddHint||document.getElementById('inboundMmdd')?.value||store.inboundMmdd||'1208').replace(/\D/g,'').slice(-4),rawLocation=(document.getElementById('inboundVirtualLocation')?.value||store.inboundLocation||'입고 예정').trim(),location=(!rawLocation||rawLocation.toUpperCase()==='LRN1')?'입고 예정':rawLocation.toUpperCase(),manualBl=(document.getElementById('inboundBlNo')?.value||store.inboundBlNo||'').trim().toUpperCase(),bl=detectInboundBlNo(rows)||fileBlHint||manualBl||'-',parsed=parseInboundPivotRows(rows);if(!parsed.length)return alert('피벗에서 색상·효율·수량 행을 찾지 못했습니다.');const existing=new Map();store.inboundPivot.forEach((r,i)=>existing.set(r.itemKey||`${r.blNo}||${r.lotKey||'SUMMARY'}||${Number(r.effNum).toFixed(2)}||${r.grade}||${Number(r.quality)||0}`,i));let added=0,updated=0;parsed.forEach((p,i)=>{const key=`${bl}||${p.lot}||${p.effNum.toFixed(2)}||${p.grade}||${p.quality}`,record={id:`pivot_${Date.now()}_${i}`,itemKey:key,status:'입고 예정',isPivot:true,blNo:bl,lotKey:p.lot,location,batch:`${mmdd}0${p.effNum.toFixed(1)}${p.grade}`,mmdd,mfgDate:'',effNum:p.effNum,effText:`${p.effNum.toFixed(2)}%`,grade:p.grade,unrestricted:0,quality:p.quality};if(existing.has(key)){const old=store.inboundPivot[existing.get(key)];Object.assign(old,{blNo:record.blNo,location:record.location,batch:record.batch,mmdd:record.mmdd,itemKey:key});updated++;}else{store.inboundPivot.push(record);existing.set(key,store.inboundPivot.length-1);added++;}});store.inboundBlNo=bl;store.inboundMmdd=mmdd;store.inboundLocation=location;store.inboundPivotSource=fileName||'표 직접 입력';saveStore();renderInboundTool();document.getElementById('inboundPivotGroupsTitle')?.scrollIntoView({behavior:'smooth',block:'center'});alert(`피벗 등록 그룹 반영 완료: 신규 ${added}건, 기존 ${updated}건 갱신`);}
     function handleInboundAction(action,button){if(action==='choose-inbound-sap'||action==='choose-inbound-pivot'){const input=document.getElementById('excelInput');input.dataset.importType=action==='choose-inbound-sap'?'inboundSap':'inboundPivot';input.click();return;}if(action==='load-inbound-sap')return importInboundSapRows(parsePaste(document.getElementById('inboundSapPaste').value));if(action==='clear-inbound-sap'){store.inboundSap=[];store.inboundSapSource='';saveStore();renderInboundTool();return;}if(action==='load-inbound-pivot')return importInboundPivotRows(parsePaste(document.getElementById('inboundPivotPaste').value));if(action==='toggle-inbound-panel'){const panel=button.dataset.panel;if(!['summary','groups','list'].includes(panel))return;store.inboundCollapsed=store.inboundCollapsed||{};store.inboundCollapsed[panel]=!store.inboundCollapsed[panel];const y=window.scrollY;saveStore();renderInboundTool();requestAnimationFrame(()=>window.scrollTo(0,y));return;}if(action==='reset-inbound-filters'){['inboundUsedFilter','inboundBlFilter','inboundStatus','inboundType','inboundLocationFilter','inboundEffFilter','inboundGradeFilter'].forEach(id=>document.getElementById(id).value='');document.getElementById('inboundSearch').value='';filterInboundRows();return;}if(action==='toggle-inbound-group'){const g=getInboundPivotGroups()[Number(button.dataset.index)];if(g){store.inboundPivotExpandedKey=store.inboundPivotExpandedKey===g.key?'':g.key;renderInboundTool();}return;}if(action==='save-inbound-item'){const i=Number(button.dataset.index),r=store.inboundPivot[i];if(!r)return;const field=name=>document.querySelector(`[data-pivot-field="${name}"][data-index="${i}"]`)?.value,grade=String(field('grade')||'').trim().toUpperCase(),eff=Number(field('effNum')),qty=Math.floor(Number(field('quality')));if(!grade||!(eff>0)||!(qty>0))return alert('색상, 0보다 큰 효율과 수량을 확인해 주세요.');r.grade=grade;r.effNum=eff;r.effText=`${eff.toFixed(2)}%`;r.quality=qty;r.batch=`${r.mmdd}0${eff.toFixed(1)}${grade}`;r.itemKey=`${r.blNo}||${r.lotKey||'SUMMARY'}||${eff.toFixed(2)}||${grade}||${qty}`;saveStore();renderInboundTool();return;}if(action==='delete-inbound-item'){const i=Number(button.dataset.index),r=store.inboundPivot[i];if(r&&confirm(`${r.lotKey||'SUMMARY'} 항목을 삭제할까요?`)){const prefix=`${r.id}_`;Object.keys(store.inboundUsed).filter(k=>k.startsWith(prefix)).forEach(k=>delete store.inboundUsed[k]);Object.keys(store.inboundRemarks).filter(k=>k.startsWith(prefix)).forEach(k=>delete store.inboundRemarks[k]);store.inboundPivot.splice(i,1);saveStore();renderInboundTool();}return;}if(action==='save-inbound-settings'){store.inboundPalletSize=Math.max(1,inboundNum(document.getElementById('inboundPalletSize').value));store.inboundMix=document.getElementById('inboundMix').value.trim()||'단독';saveStore();renderInboundTool();return;}if(action==='save-inbound-group'){const key=button.dataset.key,group=getInboundPivotGroups().find(g=>g.key===key);if(!group)return;const field=name=>[...document.querySelectorAll('[data-inbound-group-field]')].find(el=>el.dataset.key===key&&el.dataset.inboundGroupField===name)?.value,location=String(field('location')||'').trim().toUpperCase(),dateText=String(field('mmdd')||'').trim(),mmdd=dateText.replace(/\D/g,'');if(!location)return alert('셀 위치를 입력해 주세요.');if(!/^\d{4}$/.test(mmdd)||Number(mmdd.slice(0,2))<1||Number(mmdd.slice(0,2))>12||Number(mmdd.slice(2))<1||Number(mmdd.slice(2))>31)return alert('날짜를 MMDD 4자리로 입력해 주세요.');store.inboundPivot.filter(r=>r.blNo===key).forEach(r=>{r.location=location;r.mmdd=mmdd;r.batch=`${r.mmdd}0${r.effNum.toFixed(1)}${r.grade}`;});store.inboundPivotExpandedKey='';saveStore();renderInboundTool();return;}if(action==='delete-inbound-group'){const g=getInboundPivotGroups()[Number(button.dataset.index)];if(g&&confirm(`${g.blNo} 입고 예정 그룹을 삭제할까요?`)){const ids=new Set(store.inboundPivot.filter(r=>r.blNo===g.key).map(r=>r.id));store.inboundPivot=store.inboundPivot.filter(r=>!ids.has(r.id));saveStore();renderInboundTool();}return;}if(action==='copy-inbound')copyInboundRows();if(action==='export-inbound')exportInboundRows();}
     async function copyInboundRows(){const selected=[...document.querySelectorAll('#inboundPalletRows tr[data-search]:not([hidden])')],byId=new Map(getInboundPalletRows().map(r=>[r.rowId,r])),dateValue=value=>{const raw=String(value??'').trim();if(!raw)return '';if(/^\d+(?:\.\d+)?$/.test(raw)){const serial=Number(raw);if(serial>20000&&serial<80000)return new Date(Date.UTC(1899,11,30)+serial*86400000).toISOString().slice(0,10);}let m=raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);if(m){let year=Number(m[3]),month=Number(m[1]),day=Number(m[2]);if(month>12){year=Number(m[1]);month=Number(m[2]);day=Number(m[3]);}if(year<100)year+=year<70?2000:1900;if(month>=1&&month<=12&&day>=1&&day<=31)return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;}return raw;},output=selected.map(row=>{const checkbox=row.querySelector('[data-inbound-used]'),r=byId.get(checkbox?.dataset.inboundUsed);if(!r)return null;const forecast=r.status==='입고 예정',eff=Number(String(r.efficiency||'').replace(/%/g,''));return [forecast?r.status:r.location,forecast?r.blNo:'','','',r.batch,Number.isFinite(eff)?eff/100:'',r.grade,r.mixRatio,Number(r.qty)||0];}).filter(Boolean);if(!output.length)return alert('복사할 입고 데이터가 없습니다.');const text=output.map(row=>row.map(value=>String(value??'')).join('\t')).join('\n'),cellStyle="font-family:'맑은 고딕';font-size:10pt;text-align:center;vertical-align:middle;white-space:nowrap;background:#fff;color:#000;padding:0 4px;height:16.5pt;",widths=[96,113,96,83,96,96,96,96,96],colgroup=`<colgroup>${widths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`,html=`<table style="border-collapse:collapse;font-family:'맑은 고딕';font-size:10pt;background:#fff;color:#000">${colgroup}<tbody>${output.map(row=>`<tr>${row.map((value,col)=>{const style=cellStyle+(col===3||col===4||col===6||col===7||col===0||col===1?"mso-number-format:'\\@';":col===5?"mso-number-format:'0.00%';":col===8?"mso-number-format:'_-* #,##0_-;\\-* #,##0_-;_-* \"-\"_-;_-@_-';":'');return `<td style="${style.replace(/"/g,'&quot;')}">${value===''?'':escapeHtml(String(value))}</td>`;}).join('')}</tr>`).join('')}</tbody></table>`;try{if(navigator.clipboard?.write&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);alert('복사했습니다.');return;}}catch{}copyTextToClipboard(text);}
-    function exportInboundRows(){if(!window.XLSX)return alert('엑셀 기능을 불러오지 못했습니다.');const rows=getInboundPalletRows(),data=[['창고 위치','Generation','구분','Material Code','Batch','효율','색상','믹스 비율','수량','셀 투입 순서','오더NO.'],...rows.map(r=>{const forecast=r.status==='입고 예정',eff=Number(String(r.efficiency||'').replace(/%/g,''));return [forecast?'입고 예정':r.location,forecast?r.blNo:'','','',r.batch,Number.isFinite(eff)?eff/100:'',r.grade,r.mixRatio,Number(r.qty)||0,'',''];})],ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:10.625},{wch:15.375},{wch:10.625},{wch:12.25},{wch:10.625},{wch:10},{wch:9},{wch:12},{wch:12},{wch:12},{wch:12}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cell 입고');XLSX.writeFile(wb,'Cell_입고_내보내기.xlsx');}
+    function exportInboundRows(){if(!window.XLSX)return alert('엑셀 기능을 불러오지 못했습니다.');const rows=getInboundPalletRows(),data=[['창고 위치','Generation','구분','Material Code','Batch','효율','색상','믹스 비율','수량','셀 투입 순서','오더NO.'],...rows.map(r=>{const forecast=r.status==='입고 예정',eff=Number(String(r.efficiency||'').replace(/%/g,''));return [forecast?'입고 예정':r.location,forecast?r.blNo:'','','',r.batch,Number.isFinite(eff)?eff/100:'',r.grade,r.mixRatio,Number(r.qty)||0,'',''];})],ws=XLSX.utils.aoa_to_sheet(data);
+      for(let row=2;row<=data.length;row++){
+        const efficiency=ws['F'+row], quantity=ws['I'+row];
+        if(efficiency?.t==='n')efficiency.s={numFmt:'0.00%'};
+        if(quantity?.t==='n')quantity.s={numFmt:'_(* #,##0_);_(* (#,##0);_(* "-"_);_(@_)'};
+      }
+      ws['!cols']=[{wch:10.625},{wch:15.375},{wch:10.625},{wch:12.25},{wch:10.625},{wch:10},{wch:9},{wch:12},{wch:12},{wch:12},{wch:12}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cell 입고');XLSX.writeFile(wb,'Cell_입고_내보내기.xlsx');}
     function buildWorkOrderWorkbook(s) {
       const book = new ExcelJS.Workbook();
       const sheet = book.addWorksheet('작업지시서', {
@@ -1919,9 +2383,9 @@
         if(action.dataset.action==='save-wo')saveCurrentWorkOrder();
         if(action.dataset.action==='export-wo'&&currentPreview)exportWorkOrder(currentPreview);
       }
-      else if (action && ['toggle-history','delete-history','delete-selected-history','sort-history','print-history','export-history','edit-history-meta','save-history-meta','refresh-history','copy-history-cells'].includes(action.dataset.action)) handleHistoryAction(action.dataset.action, action);
+      else if (action && ['clear-history','toggle-history','delete-history','delete-selected-history','sort-history','print-history','export-history','edit-history-meta','save-history-meta','refresh-history','copy-history-cells'].includes(action.dataset.action)) handleHistoryAction(action.dataset.action, action);
       else if (action && ['choose-inbound-sap','choose-inbound-pivot','load-inbound-sap','clear-inbound-sap','load-inbound-pivot','reset-inbound-filters','toggle-inbound-panel','toggle-inbound-group','save-inbound-item','delete-inbound-item','save-inbound-settings','save-inbound-group','delete-inbound-group','copy-inbound','export-inbound'].includes(action.dataset.action)) handleInboundAction(action.dataset.action, action);
-      else if (action && ['save-ops-order','clear-ops-form','edit-ops-order','delete-ops-order','show-ops-issues','fix-ops','copy-ops-notice','import-master-orders-to-ops','undo-master-orders-import','choose-ops-file','save-ops-material','add-ops-material','clear-ops-material','edit-ops-material','delete-ops-material','save-ops-settings'].includes(action.dataset.action)) handleOpsAction(action.dataset.action, action);
+      else if (action && ['save-ops-order','clear-ops-form','edit-ops-order','delete-ops-order','reset-ops-orders','show-ops-issues','fix-ops','copy-ops-notice','import-master-orders-to-ops','undo-master-orders-import','choose-ops-file','save-ops-material','add-ops-material','clear-ops-material','edit-ops-material','delete-ops-material','save-ops-settings'].includes(action.dataset.action)) handleOpsAction(action.dataset.action, action);
       else if (action && ['import-orders','choose-excel-orders','choose-excel-bom','choose-excel-cells','download-cell-template','clear-order-paste','clear-bom-form','save-bom','delete-order','delete-bom','edit-bom','detail-bom','close-bom-detail','save-cells','clear-cell-paste','delete-cell','add-power-row','remove-power-row','save-power','reset-power','edit-power','delete-power'].includes(action.dataset.action)) handleMasterAction(action.dataset.action, action);
       else if (action) handleAction(action.dataset.action,action);
     });
@@ -2096,4 +2560,3 @@
   </script>
 </body>
 </html>
-
